@@ -1,0 +1,2614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0D0608">
+<title>MediLog — Patient Care Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+:root{
+  --bg:#0D0608;--bg2:#140A0D;--surface:#180D11;--surface2:#21131A;--surface3:#2A1822;
+  --line:rgba(212,175,95,.16);--line2:rgba(212,175,95,.30);
+  --text:#F4EADD;--muted:#AE9C90;--faint:#7C6B63;
+  --gold:#D4AF5F;--gold-light:#EFD590;--gold-deep:#9A7B2F;
+  --crimson:#C0283F;--crimson-light:#E04058;--crimson-deep:#7A0F22;--maroon:#4A0B18;
+  --ok:#34D399;--hi:#F87171;--lo:#60A5FA;--warn:#FBBF24;
+  --ink:#F4EADD;--white:#1F1218;--parchment:#180D11;
+  --r:16px;--r-sm:11px;--nav-h:64px;
+  --shadow:0 10px 40px rgba(0,0,0,.45);
+  --f-head:'Sora','Manrope',system-ui,sans-serif;--f-body:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;--f-mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{scroll-behavior:smooth;color-scheme:dark;}
+body{font-family:var(--f-body);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:
+  radial-gradient(900px 520px at 8% -8%,rgba(122,15,34,.55),transparent 62%),
+  radial-gradient(760px 520px at 100% 105%,rgba(74,11,24,.65),transparent 60%),
+  radial-gradient(500px 300px at 90% 0%,rgba(212,175,95,.07),transparent 70%);}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(212,175,95,.07) 1px,transparent 1px);background-size:26px 26px;}
+
+/* ── TOP BAR ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:var(--nav-h);display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0 1.4rem;
+  background:rgba(13,6,8,.78);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line);}
+nav::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--gold) 30%,var(--gold) 70%,transparent);opacity:.35;}
+.nav-brand{display:flex;align-items:center;gap:.7rem;flex-shrink:0;}
+.nav-logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,var(--gold-light),var(--gold-deep));display:flex;align-items:center;justify-content:center;color:#2A0A12;box-shadow:0 4px 18px rgba(212,175,95,.28),inset 0 1px 0 rgba(255,255,255,.4);}
+.nav-logo svg{width:22px;height:22px;}
+.nav-title{font-family:var(--f-head);font-size:1.15rem;font-weight:700;letter-spacing:.01em;color:var(--text);line-height:1.1;}
+.nav-sub{font-size:.62rem;color:var(--gold);letter-spacing:.2em;text-transform:uppercase;font-weight:600;}
+.nav-tabs{display:flex;gap:.25rem;padding:.25rem;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--line);}
+.nav-tab{display:flex;align-items:center;gap:.45rem;padding:.48rem .95rem;background:transparent;border:0;border-radius:999px;color:var(--muted);font-family:var(--f-body);font-size:.84rem;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.nav-tab svg{width:17px;height:17px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.nav-tab:hover{color:var(--text);}
+.nav-tab.active{background:linear-gradient(135deg,var(--crimson),var(--crimson-deep));color:#fff;box-shadow:0 4px 16px rgba(192,40,63,.4),inset 0 0 0 1px rgba(239,213,144,.35);}
+.nav-actions{display:flex;gap:.55rem;align-items:center;flex-shrink:0;padding:.38rem .8rem;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--line);}
+.sync-dot{width:9px;height:9px;border-radius:50%;background:#777;transition:background .3s;flex-shrink:0;}
+.sync-dot.online{background:var(--ok);box-shadow:0 0 10px var(--ok);}
+.sync-dot.syncing{background:var(--gold);animation:pulse .8s infinite;}
+.sync-dot.offline{background:var(--hi);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.sync-label{font-size:.74rem;font-weight:700;color:var(--text);}
+#syncTimeLabel{font-size:.64rem;color:var(--faint);white-space:nowrap;}
+
+main{position:relative;z-index:1;padding:calc(var(--nav-h) + 1.6rem) 1.4rem 4rem;max-width:1180px;margin:0 auto;}
+.section{display:none;}
+.section.active{display:block;animation:rise .35s cubic-bezier(.2,.8,.2,1);}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* ── PAGE HEADINGS ── */
+.eyebrow{font-size:.68rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:.6rem;margin-bottom:.35rem;}
+.eyebrow::before{content:'';width:22px;height:1px;background:var(--gold);opacity:.7;}
+.section-title{font-family:var(--f-head);font-size:2rem;font-weight:700;color:var(--text);letter-spacing:-.02em;line-height:1.15;margin-bottom:.3rem;}
+.section-sub{font-size:.9rem;color:var(--muted);margin-bottom:1.5rem;max-width:62ch;}
+
+/* ── CARDS ── */
+.card{position:relative;background:linear-gradient(160deg,var(--surface2),var(--surface));border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);margin-bottom:1.3rem;}
+.card::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(239,213,144,.5),transparent);opacity:.6;}
+.card-header{padding:1rem 1.4rem;display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;border-bottom:1px solid var(--line);}
+.card-title{font-family:var(--f-head);font-size:.98rem;font-weight:600;color:var(--text);display:flex;align-items:center;gap:.6rem;letter-spacing:-.005em;}
+.card-title::before{content:'';width:4px;height:16px;border-radius:2px;background:linear-gradient(180deg,var(--gold-light),var(--crimson));}
+.card-body{padding:1.35rem 1.4rem;}
+.card-body.p0{padding:0;}
+.hint{font-size:.8rem;color:var(--muted);line-height:1.55;}
+
+/* ── BUTTONS ── */
+button{font-family:var(--f-body);}
+.btn-primary,.btn-secondary,.btn-gold,.btn-wa,.btn-danger,.btn-hold,.btn-unhold,.btn-date{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border-radius:11px;font-weight:700;font-size:.86rem;cursor:pointer;transition:transform .15s,box-shadow .2s,background .2s,border-color .2s;border:1px solid transparent;padding:.58rem 1.1rem;letter-spacing:.005em;}
+.btn-primary{background:linear-gradient(135deg,var(--crimson),var(--crimson-deep));color:#fff;border-color:rgba(239,213,144,.3);box-shadow:0 6px 20px rgba(192,40,63,.32);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(192,40,63,.42);}
+.btn-gold{background:linear-gradient(135deg,var(--gold-light),var(--gold));color:#2A0A12;box-shadow:0 6px 20px rgba(212,175,95,.22);}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(212,175,95,.34);}
+.btn-secondary{background:rgba(255,255,255,.04);color:var(--text);border-color:var(--line2);}
+.btn-secondary:hover{background:rgba(212,175,95,.1);border-color:var(--gold);}
+.btn-wa{background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;box-shadow:0 6px 18px rgba(37,211,102,.22);}
+.btn-wa:hover{transform:translateY(-1px);}
+.btn-danger{background:rgba(248,113,113,.07);color:var(--hi);border-color:rgba(248,113,113,.4);}
+.btn-danger:hover{background:rgba(248,113,113,.16);}
+.btn-hold{background:rgba(251,191,36,.08);color:var(--warn);border-color:rgba(251,191,36,.4);}
+.btn-hold:hover{background:rgba(251,191,36,.18);}
+.btn-unhold{background:rgba(52,211,153,.1);color:var(--ok);border-color:rgba(52,211,153,.45);}
+.btn-unhold:hover{background:rgba(52,211,153,.2);}
+.btn-date{background:rgba(255,255,255,.05);color:var(--text);border-color:var(--line2);padding:.45rem .85rem;font-size:.8rem;}
+.btn-date:hover{background:rgba(212,175,95,.12);}
+.btn-sm{padding:.4rem .8rem;font-size:.78rem;border-radius:9px;}
+.arow{display:flex;gap:.65rem;flex-wrap:wrap;margin-top:1rem;align-items:center;}
+
+/* ── FORMS ── */
+input[type="text"],input[type="number"],input[type="date"],select,textarea,.pp-input,.pp-textarea{width:100%;padding:.62rem .8rem;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:11px;color:var(--text);font-family:var(--f-body);font-size:.92rem;transition:border-color .2s,box-shadow .2s,background .2s;}
+input::placeholder,textarea::placeholder{color:var(--faint);}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,95,.16);background:rgba(0,0,0,.4);}
+select option{background:#1b0f14;color:var(--text);}
+textarea{resize:vertical;min-height:62px;line-height:1.5;}
+input[type="date"]{width:auto;padding:.42rem .65rem;font-size:.84rem;}
+input[type="checkbox"]{accent-color:var(--crimson);}
+.fg,.pp-field{display:flex;flex-direction:column;gap:.32rem;min-width:0;}
+.fl,.pp-label,.field-label,.care-section-title{font-size:.66rem;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.12em;}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:.95rem;}
+.fgrid.single{grid-template-columns:1fr;}
+.fgrid .full{grid-column:1/-1;}
+.profile-form{display:grid;grid-template-columns:1fr 1fr;gap:.95rem;}
+
+/* ── DATE BAR ── */
+.date-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.8rem;margin-bottom:1.2rem;padding:.7rem 1rem;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line);}
+.date-display{font-family:var(--f-head);font-size:1rem;font-weight:600;color:var(--text);display:flex;align-items:center;gap:.5rem;}
+.date-nav{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;}
+
+/* ── VITALS ── */
+.vitals-summary-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.8rem;}
+.vital-chip{position:relative;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:.85rem .8rem;text-align:left;overflow:hidden;}
+.vital-chip-label{font-size:.62rem;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);font-weight:700;margin-bottom:.35rem;}
+.vital-chip-value{font-family:var(--f-mono);font-size:1.4rem;font-weight:500;color:var(--gold-light);line-height:1.1;}
+.vital-chip-unit{font-size:.66rem;color:var(--faint);margin-top:.1rem;}
+.vital-chip-sess{font-size:.62rem;color:var(--gold);margin-top:.2rem;font-weight:600;}
+.sessions-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem;}
+.session-card{background:linear-gradient(165deg,var(--surface2),var(--surface));border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);}
+.session-header{padding:.9rem 1.15rem;display:flex;align-items:center;gap:.5rem;justify-content:space-between;border-bottom:1px solid var(--line);position:relative;}
+.session-header::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;}
+.sh-morning{background:linear-gradient(90deg,rgba(251,146,60,.16),transparent 70%);}.sh-morning::before{background:#FB923C;}
+.sh-afternoon{background:linear-gradient(90deg,rgba(212,175,95,.16),transparent 70%);}.sh-afternoon::before{background:var(--gold);}
+.sh-evening{background:linear-gradient(90deg,rgba(139,92,246,.18),transparent 70%);}.sh-evening::before{background:#8B5CF6;}
+.session-label{font-family:var(--f-head);font-size:.98rem;font-weight:600;color:var(--text);}
+.session-time{font-size:.68rem;color:var(--muted);font-weight:600;}
+.session-saved-badge{font-size:.66rem;font-weight:700;padding:.18rem .55rem;border-radius:999px;background:rgba(52,211,153,.12);color:var(--ok);border:1px solid rgba(52,211,153,.3);display:none;}
+.session-saved-badge.vis{display:inline-flex;align-items:center;gap:.25rem;}
+.session-fields{padding:1.05rem 1.15rem 1.2rem;display:flex;flex-direction:column;gap:.8rem;}
+.field-group{display:flex;flex-direction:column;gap:.3rem;}
+.field-unit{font-size:.6rem;color:var(--faint);margin-left:.3rem;letter-spacing:.04em;text-transform:none;font-weight:600;}
+.field-row{display:flex;gap:.4rem;align-items:center;}
+.bp-slash{color:var(--gold);font-weight:700;font-size:1.1rem;flex-shrink:0;}
+.vital-status{display:flex;align-items:center;gap:.35rem;margin-top:.15rem;}
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.status-normal{background:var(--ok);}.status-high{background:var(--hi);}.status-low{background:var(--lo);}
+.status-text{font-size:.64rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;}
+.text-normal{color:var(--ok);}.text-high{color:var(--hi);}.text-low{color:var(--lo);}
+.care-section{margin-top:.2rem;border-top:1px dashed var(--line2);padding-top:.8rem;}
+.care-section-title{margin-bottom:.5rem;}
+.care-grid{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;}
+.care-toggle{display:flex;align-items:center;gap:.4rem;padding:.48rem .6rem;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:10px;cursor:pointer;transition:all .2s;font-size:.8rem;font-weight:600;color:var(--muted);}
+.care-toggle input[type="checkbox"]{width:14px;height:14px;cursor:pointer;}
+.care-toggle.chk{background:rgba(192,40,63,.16);border-color:var(--crimson-light);color:var(--text);}
+
+/* ── PATIENT ── */
+.patient-panel{background:linear-gradient(160deg,var(--surface2),var(--surface));border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);margin-bottom:1.3rem;position:relative;}
+.patient-panel::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--crimson-deep),var(--crimson),var(--gold),var(--crimson),var(--crimson-deep));}
+.patient-panel-header{padding:1.1rem 1.4rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);}
+.patient-panel-title{font-family:var(--f-head);font-size:1.02rem;font-weight:600;display:flex;align-items:center;gap:.6rem;}
+.patient-panel-body{padding:1.4rem;}
+.pp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;}
+.pp-textarea{min-height:120px;}
+.cc-section{border-top:1px dashed var(--line2);margin-top:1.3rem;padding-top:1.2rem;}
+.cc-title{font-family:var(--f-head);font-size:.95rem;font-weight:600;color:var(--gold-light);margin-bottom:.6rem;}
+.pp-save-row{display:flex;gap:.8rem;align-items:center;margin-top:1.1rem;flex-wrap:wrap;}
+.pp-saved{font-size:.78rem;color:var(--ok);font-weight:700;display:none;}
+.pp-saved.vis{display:inline;}
+
+/* ── MEDICATIONS ── */
+.med-toolbar{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:1rem 1.2rem;}
+.med-stats{display:flex;gap:.5rem;flex-wrap:wrap;}
+.stat-pill{display:inline-flex;align-items:center;gap:.45rem;padding:.38rem .8rem;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:.76rem;font-weight:700;color:var(--muted);}
+.stat-pill b{font-family:var(--f-mono);font-size:.9rem;color:var(--gold-light);}
+.stat-pill.hold b{color:var(--warn);}.stat-pill.abx b{color:#F9A8D4;}
+.med-group{padding:1.15rem 1.2rem .4rem;}
+.med-group-hdr{display:flex;align-items:center;gap:.7rem;margin-bottom:.85rem;}
+.med-group-hdr .ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.05rem;background:rgba(255,255,255,.06);border:1px solid var(--line);}
+.med-group-hdr h3{font-family:var(--f-head);font-size:.98rem;font-weight:600;letter-spacing:-.005em;}
+.med-group-hdr .cnt{margin-left:auto;font-size:.72rem;font-weight:700;color:var(--muted);padding:.15rem .6rem;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);}
+.med-group-hdr::after{content:'';flex:1;height:1px;background:var(--line);order:2;display:none;}
+.med-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:.9rem;margin-bottom:1rem;}
+.drug{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:14px;padding:1rem 1.05rem .9rem 1.25rem;overflow:hidden;transition:border-color .2s,transform .2s;}
+.drug:hover{border-color:var(--line2);transform:translateY(-1px);}
+.drug::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--gold-light),var(--crimson));}
+.drug.abx::before{background:linear-gradient(180deg,#F9A8D4,#8B5CF6);}
+.drug.held{opacity:.78;border-style:dashed;}
+.drug.held::before{background:var(--warn);}
+.drug-top{display:flex;align-items:flex-start;justify-content:space-between;gap:.6rem;}
+.drug-brand{font-family:var(--f-head);font-size:1.08rem;font-weight:700;color:var(--text);letter-spacing:-.01em;line-height:1.25;word-break:break-word;}
+.drug-str{display:inline-block;margin-left:.4rem;font-family:var(--f-mono);font-size:.74rem;font-weight:500;color:var(--gold-light);background:rgba(212,175,95,.12);border:1px solid rgba(212,175,95,.3);padding:.08rem .5rem;border-radius:999px;vertical-align:middle;white-space:nowrap;}
+.drug-generic{font-size:.84rem;color:var(--muted);margin-top:.15rem;font-style:italic;}
+.drug-meta{font-size:.72rem;color:var(--faint);margin-top:.1rem;}
+.drug-dose{margin-top:.7rem;display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;}
+.dose-chip{font-family:var(--f-mono);font-size:.8rem;font-weight:500;color:var(--text);background:rgba(192,40,63,.2);border:1px solid rgba(224,64,88,.4);padding:.25rem .65rem;border-radius:9px;}
+.inst-chip{font-size:.76rem;font-weight:600;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line);padding:.25rem .65rem;border-radius:9px;}
+.times{display:flex;gap:.25rem;}
+.t-dot{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.64rem;font-weight:800;border:1px solid var(--line);color:var(--faint);background:transparent;}
+.t-dot.on.m{background:#FB923C;color:#2A1202;border-color:#FB923C;}
+.t-dot.on.a{background:var(--gold);color:#2A1E02;border-color:var(--gold);}
+.t-dot.on.s{background:#F472B6;color:#2A0212;border-color:#F472B6;}
+.t-dot.on.e{background:#8B5CF6;color:#fff;border-color:#8B5CF6;}
+.drug-note{font-size:.8rem;color:var(--muted);margin-top:.6rem;padding-top:.55rem;border-top:1px dashed var(--line);}
+.abx-tag{display:inline-flex;align-items:center;gap:.35rem;margin-top:.65rem;padding:.3rem .65rem;border-radius:9px;background:rgba(249,168,212,.1);border:1px solid rgba(249,168,212,.35);color:#F9A8D4;font-size:.74rem;font-weight:700;}
+.hold-badge{display:inline-flex;align-items:center;gap:.25rem;padding:.12rem .55rem;border-radius:999px;background:rgba(251,191,36,.12);color:var(--warn);border:1px solid rgba(251,191,36,.4);font-size:.64rem;font-weight:800;letter-spacing:.08em;margin-left:.4rem;vertical-align:middle;}
+.drug-actions{display:flex;gap:.4rem;margin-top:.8rem;flex-wrap:wrap;}
+.drug-actions button{flex:1;min-width:76px;}
+.hold-note{margin:0 1.2rem 1rem;padding:.6rem .85rem;border-radius:11px;background:rgba(251,191,36,.07);border:1px dashed rgba(251,191,36,.4);color:#E8C770;font-size:.78rem;}
+.empty-state{text-align:center;padding:2.6rem 1rem;color:var(--muted);}
+.empty-icon{font-size:2.4rem;margin-bottom:.6rem;opacity:.85;}
+.empty-state b{display:block;font-family:var(--f-head);color:var(--text);margin-bottom:.25rem;}
+
+/* medex helper */
+details.medex{border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(160deg,rgba(212,175,95,.07),rgba(122,15,34,.1));margin-bottom:1.3rem;overflow:hidden;}
+details.medex summary{list-style:none;cursor:pointer;padding:1rem 1.3rem;display:flex;align-items:center;gap:.8rem;font-family:var(--f-head);font-weight:600;font-size:.95rem;}
+details.medex summary::-webkit-details-marker{display:none;}
+details.medex summary::after{content:'＋';margin-left:auto;color:var(--gold);font-size:1.1rem;}
+details.medex[open] summary::after{content:'－';}
+.medex-body{padding:0 1.3rem 1.3rem;}
+.steps{counter-reset:s;list-style:none;display:grid;gap:.7rem;margin:.9rem 0;}
+.steps li{counter-increment:s;position:relative;padding:.1rem 0 .1rem 2.6rem;font-size:.86rem;color:var(--muted);line-height:1.55;}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:1.85rem;height:1.85rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--f-head);font-weight:700;font-size:.8rem;color:#2A0A12;background:linear-gradient(135deg,var(--gold-light),var(--gold));}
+.steps b{color:var(--text);}
+.bm-link{display:inline-flex;align-items:center;gap:.5rem;padding:.65rem 1.1rem;border-radius:12px;font-weight:800;font-size:.9rem;color:#2A0A12;background:linear-gradient(135deg,var(--gold-light),var(--gold));text-decoration:none;cursor:grab;box-shadow:0 6px 20px rgba(212,175,95,.3);border:1px dashed rgba(42,10,18,.4);}
+code,.code{font-family:var(--f-mono);font-size:.76rem;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:6px;padding:.08rem .4rem;color:var(--gold-light);}
+.paste-row{display:flex;gap:.5rem;margin-bottom:1rem;}
+.paste-row input{flex:1;}
+.medex-box{padding:.85rem 1rem;border-radius:12px;background:rgba(212,175,95,.07);border:1px dashed rgba(212,175,95,.4);margin-bottom:1.1rem;}
+.medex-box .fl{display:block;margin-bottom:.4rem;}
+.time-pick{display:flex;gap:.5rem;flex-wrap:wrap;}
+.time-pick label{display:flex;align-items:center;gap:.4rem;padding:.5rem .8rem;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);cursor:pointer;font-size:.84rem;font-weight:600;color:var(--muted);}
+.time-pick label:has(input:checked){background:rgba(192,40,63,.18);border-color:var(--crimson-light);color:var(--text);}
+.toggle-row{display:flex;align-items:flex-start;gap:.7rem;padding:.75rem .9rem;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.2);cursor:pointer;font-size:.88rem;font-weight:600;}
+.toggle-row input{width:17px;height:17px;margin-top:.12rem;flex-shrink:0;}
+.toggle-row small{display:block;font-weight:500;color:var(--muted);font-size:.75rem;margin-top:.1rem;}
+.toggle-row.abx:has(input:checked){border-color:rgba(249,168,212,.5);background:rgba(249,168,212,.08);}
+.toggle-row.hold:has(input:checked){border-color:rgba(251,191,36,.5);background:rgba(251,191,36,.08);}
+#abxFields{display:none;}#abxFields.show{display:grid;}
+
+/* ── EXPORT ── */
+.export-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;}
+.export-card{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.1rem;display:flex;flex-direction:column;gap:.15rem;transition:border-color .2s,transform .2s;}
+.export-card:hover{border-color:var(--line2);transform:translateY(-2px);}
+.export-card-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;background:rgba(212,175,95,.1);border:1px solid var(--line);margin-bottom:.6rem;}
+.export-card-title{font-family:var(--f-head);font-size:.95rem;font-weight:600;color:var(--text);}
+.export-card-desc{font-size:.78rem;color:var(--muted);margin-bottom:.9rem;line-height:1.5;flex:1;}
+.export-card .btns{display:flex;gap:.45rem;}
+.export-card .btns button{flex:1;}
+.export-group{font-size:.68rem;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.18em;margin:0 0 .7rem;}
+.hero-export{position:relative;border-radius:var(--r);padding:1.5rem 1.6rem;margin-bottom:1.3rem;overflow:hidden;background:linear-gradient(135deg,rgba(122,15,34,.75),rgba(30,12,18,.95) 70%);border:1px solid var(--line2);box-shadow:var(--shadow);}
+.hero-export::after{content:'';position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(212,175,95,.22),transparent 70%);}
+.hero-export h3{font-family:var(--f-head);font-size:1.15rem;margin-bottom:.4rem;}
+.hero-export p{font-size:.85rem;color:var(--muted);max-width:60ch;margin-bottom:1rem;line-height:1.6;position:relative;z-index:1;}
+.hero-export button{position:relative;z-index:1;}
+.ref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.7rem;}
+.ref-chip{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:12px;padding:.75rem .9rem;}
+.ref-chip-title{font-weight:800;color:var(--gold-light);font-size:.8rem;margin-bottom:.2rem;font-family:var(--f-head);}
+.ref-chip-text{font-size:.74rem;color:var(--muted);line-height:1.55;}
+
+/* ── TRENDS ── */
+.trends-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.1rem;}
+.trend-card{background:linear-gradient(160deg,var(--surface2),var(--surface));border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);}
+.trend-card-header{padding:.85rem 1.1rem;border-bottom:1px solid var(--line);}
+.trend-card-title{font-family:var(--f-head);font-size:.92rem;font-weight:600;color:var(--text);}
+.trend-card-sub{font-size:.7rem;color:var(--muted);margin-top:.1rem;}
+.trend-card-body{padding:.9rem;height:210px;}
+.trends-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:.8rem;}
+
+/* ── MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;z-index:2000;background:rgba(5,2,3,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:1rem;}
+.modal-overlay.open{display:flex;}
+.modal{background:linear-gradient(165deg,#271720,#170C10);border:1px solid var(--line2);border-radius:20px;padding:1.6rem;max-width:620px;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.65);position:relative;max-height:92vh;overflow-y:auto;animation:rise .25s ease;}
+.modal-title{font-family:var(--f-head);font-size:1.2rem;font-weight:700;color:var(--text);margin-bottom:1.1rem;padding-bottom:.85rem;border-bottom:1px solid var(--line);}
+.modal-close{position:absolute;top:1rem;right:1rem;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:1.1rem;color:var(--muted);cursor:pointer;line-height:1;}
+.modal-close:hover{color:var(--text);background:rgba(255,255,255,.12);}
+.modal-actions{display:flex;gap:.65rem;margin-top:1.3rem;justify-content:flex-end;}
+
+/* ── MISC ── */
+.setup-banner{background:linear-gradient(135deg,rgba(212,175,95,.1),rgba(122,15,34,.14));border:1px solid var(--line2);border-radius:14px;padding:1.1rem 1.3rem;margin-bottom:1.3rem;display:flex;align-items:flex-start;gap:.9rem;}
+.setup-banner-icon{font-size:1.5rem;flex-shrink:0;}
+.setup-banner h4{font-family:var(--f-head);font-size:.95rem;color:var(--gold-light);margin-bottom:.3rem;}
+.setup-banner p{font-size:.82rem;color:var(--muted);line-height:1.6;}
+#toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(120px);background:linear-gradient(135deg,#2A1822,#1A0D13);border:1px solid var(--gold);border-radius:12px;padding:.7rem 1.4rem;color:var(--gold-light);font-size:.9rem;font-weight:600;box-shadow:0 12px 40px rgba(0,0,0,.6);z-index:9999;transition:transform .35s cubic-bezier(.2,.8,.2,1);text-align:center;max-width:90vw;}
+#toast.show{transform:translateX(-50%) translateY(0);}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(212,175,95,.3);border-radius:6px;}
+::selection{background:rgba(212,175,95,.35);}
+
+/* ── LAB REQUISITION + SIGNATURE ── */
+.sos-chip{color:#F9A8D4;border-color:rgba(249,168,212,.4);background:rgba(249,168,212,.08);}
+.time-pick .sos-pick:has(input:checked){background:rgba(244,114,182,.16);border-color:#F472B6;}
+.sel-chips{display:flex;flex-wrap:wrap;gap:.45rem;min-height:2rem;}
+.sel-chip{display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .35rem .35rem .8rem;border-radius:999px;background:rgba(192,40,63,.18);border:1px solid var(--crimson-light);color:var(--text);font-size:.8rem;font-weight:700;}
+.sel-chip.custom{background:rgba(212,175,95,.14);border-color:var(--gold);}
+.sel-chip button{width:22px;height:22px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:var(--text);cursor:pointer;line-height:1;font-size:.9rem;}
+.sel-chip button:hover{background:var(--hi);}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem;}
+.chip{padding:.42rem .85rem;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-size:.78rem;font-weight:700;cursor:pointer;transition:all .2s;}
+.chip:hover{border-color:var(--gold);color:var(--text);}
+.chip.on{background:linear-gradient(135deg,var(--crimson),var(--crimson-deep));color:#fff;border-color:rgba(239,213,144,.35);}
+.chip.panel{border-style:dashed;border-color:var(--line2);color:var(--gold-light);}
+.chip.sel{border-color:rgba(52,211,153,.4);color:var(--ok);}
+.chip.sel.on{background:rgba(52,211,153,.18);color:var(--ok);}
+.req-group{margin-bottom:1.2rem;}
+.req-gh{display:flex;align-items:center;gap:.55rem;margin-bottom:.6rem;font-family:var(--f-head);font-size:.9rem;}
+.req-gh em{margin-left:auto;font-style:normal;font-size:.7rem;font-weight:700;color:var(--muted);padding:.1rem .55rem;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);}
+.req-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.45rem;}
+.req-item{display:flex;align-items:flex-start;gap:.6rem;padding:.55rem .7rem;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.2);cursor:pointer;font-size:.84rem;font-weight:600;color:var(--muted);transition:all .15s;}
+.req-item input{width:17px;height:17px;margin-top:.1rem;flex-shrink:0;}
+.req-item.on{background:rgba(192,40,63,.16);border-color:var(--crimson-light);color:var(--text);}
+.req-item .fast{margin-left:.4rem;font-style:normal;font-size:.62rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--warn);border:1px solid rgba(251,191,36,.4);border-radius:999px;padding:0 .4rem;}
+.sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;}
+.sig-preview{height:120px;margin-top:.4rem;border-radius:12px;border:1px dashed var(--line2);background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#999;font-size:.8rem;}
+.sig-preview img{max-width:90%;max-height:100px;}
+.sig-pad{width:100%;height:auto;aspect-ratio:3/1;background:#fff;border-radius:12px;touch-action:none;cursor:crosshair;display:block;}
+.sg-row{display:grid;grid-template-columns:28px 1fr 1fr 1fr auto auto;gap:.5rem;align-items:center;margin-bottom:.55rem;}
+.sg-num{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--gold-light),var(--gold));color:#2A0A12;font-weight:800;font-size:.76rem;display:flex;align-items:center;justify-content:center;}
+.sg-sig{display:flex;align-items:center;gap:.35rem;font-size:.76rem;font-weight:700;color:var(--muted);white-space:nowrap;cursor:pointer;}
+@media(max-width:900px){.sig-grid{grid-template-columns:1fr;}.sg-row{grid-template-columns:28px 1fr 1fr;}.sg-row input[type=text]:nth-of-type(3){grid-column:2/-1;}.sg-sig{grid-column:2;}}
+@media(max-width:760px){.nav-tab{font-size:.58rem;}.nav-tab svg{width:19px;height:19px;}}
+/* ── RESPONSIVE ── */
+@media(max-width:1100px){.vitals-summary-grid{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:900px){
+  .sessions-grid,.trends-grid{grid-template-columns:1fr;}
+  .pp-grid{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:760px){
+  :root{--nav-h:58px;}
+  nav{padding:0 .9rem;backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(13,6,8,.96);}
+  .nav-sub,#syncTimeLabel{display:none;}
+  .nav-tabs{position:fixed;left:.7rem;right:.7rem;bottom:calc(.6rem + env(safe-area-inset-bottom));z-index:1100;justify-content:space-between;gap:0;padding:.35rem;border-radius:20px;
+    background:rgba(24,13,17,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line2);box-shadow:0 14px 40px rgba(0,0,0,.65);}
+  .nav-tab{flex:1;flex-direction:column;gap:.18rem;padding:.5rem .1rem .42rem;font-size:.62rem;border-radius:15px;min-width:0;}
+  .nav-tab svg{width:20px;height:20px;}
+  main{padding:calc(var(--nav-h) + 1.1rem) .9rem calc(6.2rem + env(safe-area-inset-bottom));}
+  .section-title{font-size:1.6rem;}
+  #toast{bottom:calc(5.8rem + env(safe-area-inset-bottom));}
+  .fgrid,.profile-form{grid-template-columns:1fr;}
+  .pp-grid{grid-template-columns:1fr;}
+  .vitals-summary-grid{grid-template-columns:repeat(2,1fr);}
+  .vitals-summary-grid .vital-chip:last-child{grid-column:1/-1;}
+  .export-cards{grid-template-columns:1fr 1fr;}
+  .med-grid{grid-template-columns:1fr;}
+  .med-toolbar{flex-direction:column;align-items:stretch;}
+  .modal{padding:1.2rem;border-radius:18px;max-height:94vh;}
+  .card-header,.card-body{padding-left:1.05rem;padding-right:1.05rem;}
+  .date-bar{flex-direction:column;align-items:stretch;}
+  .date-nav{justify-content:space-between;}
+  .arow button{flex:1;}
+  .drug-actions button{min-width:0;}
+}
+@media(max-width:420px){.export-cards{grid-template-columns:1fr;}.care-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-brand">
+    <div class="nav-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></div>
+    <div>
+      <div class="nav-title">MediLog</div>
+      <div class="nav-sub">Patient Care Portal</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showSection('patient')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Patient</span></button>
+    <button class="nav-tab" onclick="showSection('vitals')"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg><span>Vitals</span></button>
+    <button class="nav-tab" onclick="showSection('medications')"><svg viewBox="0 0 24 24"><rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.2 7.9l5.6 8.2" transform="rotate(0)"/></svg><span>Meds</span></button>
+    <button class="nav-tab" onclick="showSection('labreq')"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 19a1.6 1.6 0 001.4 2.4h12.2a1.6 1.6 0 001.4-2.4L14 9V3M7.5 15h9"/></svg><span>Labs</span></button>
+    <button class="nav-tab" onclick="showSection('trends')"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Trends</span></button>
+    <button class="nav-tab" onclick="showSection('export')"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span>Export</span></button>
+    <button class="nav-tab" onclick="showSection('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span>Settings</span></button>
+  </div>
+  <div class="nav-actions">
+    <div class="sync-dot offline" id="syncDot"></div>
+    <span class="sync-label" id="syncLabel">Offline</span>
+    <span id="syncTimeLabel"></span>
+  </div>
+</nav>
+<main>
+
+<!-- PATIENT DETAILS -->
+<div id="section-patient" class="section active">
+  <div class="eyebrow">Overview</div>
+  <div class="section-title">Patient Details</div>
+  <div class="section-sub">Identity, diagnosis and chief complaints. Everything here is editable and feeds page 1 of the Grand Summary.</div>
+
+  <div class="patient-panel" id="patientPanel">
+    <div class="patient-panel-header">
+      <div class="patient-panel-title">👤 Patient Profile</div>
+      <span class="pp-saved" id="ppSavedBadge">✓ Saved</span>
+    </div>
+    <div class="patient-panel-body">
+      <div class="pp-grid">
+        <div class="pp-field"><label class="pp-label">Full Name</label><input class="pp-input" id="pp-name" placeholder="Patient full name" oninput="schedulePPSave()"></div>
+        <div class="pp-field"><label class="pp-label">Age</label><input class="pp-input" id="pp-age" type="number" placeholder="Age" oninput="schedulePPSave()"></div>
+        <div class="pp-field"><label class="pp-label">Gender</label><select class="pp-input" id="pp-gender" onchange="schedulePPSave()"><option value="">Select…</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+        <div class="pp-field"><label class="pp-label">Ward / Bed</label><input class="pp-input" id="pp-ward" placeholder="e.g. Ward 4, Bed 7" oninput="schedulePPSave()"></div>
+        <div class="pp-field"><label class="pp-label">Primary Diagnosis</label><input class="pp-input" id="pp-diagnosis" placeholder="Principal diagnosis" oninput="schedulePPSave()"></div>
+        <div class="pp-field"><label class="pp-label">Attending Physician</label><input class="pp-input" id="pp-doctor" placeholder="Dr. Name" oninput="schedulePPSave()"></div>
+        <div class="pp-field"><label class="pp-label">Hospital</label><input class="pp-input" id="pp-hospital" placeholder="Hospital name" oninput="schedulePPSave()"></div>
+        <div class="pp-field"><label class="pp-label">Admission Date</label><input class="pp-input" id="pp-admission" type="date" style="width:100%" onchange="schedulePPSave()"></div>
+        <div class="pp-field"><label class="pp-label">Contact / Family</label><input class="pp-input" id="pp-contact" placeholder="Next of kin / phone" oninput="schedulePPSave()"></div>
+      </div>
+      <div class="cc-section">
+        <div class="cc-title">📋 Chief Complaints &amp; Clinical Notes</div>
+        <textarea class="pp-textarea" id="pp-complaints" placeholder="Chief complaints, presenting symptoms, relevant history, allergies and other notes for the summary report…" oninput="schedulePPSave()"></textarea>
+      </div>
+      <div class="pp-save-row">
+        <button class="btn-primary btn-sm" onclick="savePP()">💾 Save Patient Details</button>
+        <span class="hint">Changes auto-save as you type</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- VITALS -->
+<div id="section-vitals" class="section">
+  <div class="eyebrow">Daily chart</div>
+  <div class="section-title">Vital Signs</div>
+  <div class="section-sub">Morning · Afternoon · Evening. Save each session on its own.</div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Today's latest readings</div></div>
+    <div class="card-body">
+      <div class="vitals-summary-grid">
+        <div class="vital-chip"><div class="vital-chip-label">Blood Pressure</div><div class="vital-chip-value" id="sum-bp">—</div><div class="vital-chip-unit">mmHg</div><div class="vital-chip-sess" id="sum-bp-s"></div></div>
+        <div class="vital-chip"><div class="vital-chip-label">Blood Sugar</div><div class="vital-chip-value" id="sum-bs">—</div><div class="vital-chip-unit">mmol/L</div><div class="vital-chip-sess" id="sum-bs-s"></div></div>
+        <div class="vital-chip"><div class="vital-chip-label">Heart Rate</div><div class="vital-chip-value" id="sum-hr">—</div><div class="vital-chip-unit">bpm</div><div class="vital-chip-sess" id="sum-hr-s"></div></div>
+        <div class="vital-chip"><div class="vital-chip-label">SpO&#8322;</div><div class="vital-chip-value" id="sum-spo2">—</div><div class="vital-chip-unit">%</div><div class="vital-chip-sess" id="sum-spo2-s"></div></div>
+        <div class="vital-chip"><div class="vital-chip-label">Temperature</div><div class="vital-chip-value" id="sum-temp">—</div><div class="vital-chip-unit">°F</div><div class="vital-chip-sess" id="sum-temp-s"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="date-bar">
+    <div class="date-display">📅 <span id="dateLabel">Today</span></div>
+    <div class="date-nav">
+      <button class="btn-date" onclick="changeDate(-1)">‹ Prev</button>
+      <input type="date" id="dateInput" onchange="loadDateData()">
+      <button class="btn-date" onclick="changeDate(1)">Next ›</button>
+      <button class="btn-date" onclick="goToday()">Today</button>
+    </div>
+  </div>
+  <div class="sessions-grid" id="sessionsGrid"></div>
+</div>
+
+<!-- MEDICATIONS -->
+<div id="section-medications" class="section">
+  <div class="eyebrow">Prescription chart</div>
+  <div class="section-title">Medications</div>
+  <div class="section-sub">Drugs come from MedEx Bangladesh. Hold any drug at any time; held drugs stay here but never appear in a PDF or WhatsApp message unless you choose "All Drugs".</div>
+
+  <details class="medex" id="medexHelp">
+    <summary><span style="font-size:1.2rem">🔖</span> MedEx shortcut: add a drug straight from medex.com.bd</summary>
+    <div class="medex-body">
+      <ol class="steps">
+        <li><b>Install the shortcut once.</b> On a computer, drag the gold button below onto your bookmarks bar. On a phone, tap <b>Copy shortcut code</b>, make a new bookmark called <i>Send to MediLog</i> and paste the code as its address.</li>
+        <li><b>Search MedEx as usual</b> and open the page of the exact brand you want (the address looks like <code>medex.com.bd/brands/…</code>).</li>
+        <li><b>Tap the bookmark.</b> A gold note confirms the drug is copied to your clipboard. Nothing else opens.</li>
+        <li><b>Go to MediLog</b>, press <b>Add Medication</b> and paste into the first box. The form fills itself. Then type the dose, choose the times, add the start date if it is an antibiotic, and save.</li>
+      </ol>
+      <div class="arow" style="margin-top:.4rem">
+        <a class="bm-link" id="bmLink" href="#" onclick="return false;" title="Drag me to your bookmarks bar">💊 Send to MediLog</a>
+        <button class="btn-secondary btn-sm" onclick="copyBookmarklet()">Copy shortcut code</button>
+      </div>
+      <p class="hint" style="margin-top:.8rem">Tip: on a phone, the <b>Use clipboard</b> button in the Add Medication window fills the form in one tap.</p>
+    </div>
+  </details>
+
+  <div class="card">
+    <div class="med-toolbar">
+      <div class="med-stats" id="medStats"></div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+        <button class="btn-gold" onclick="openMedModal()">＋ Add Medication</button>
+      </div>
+    </div>
+    <div id="medsContainer"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Export medications</div></div>
+    <div class="card-body">
+      <div class="export-group">By dose time or SOS · active drugs only</div>
+      <div class="export-cards" style="margin-bottom:1.4rem;">
+        <div class="export-card"><div class="export-card-icon">🌅</div><div class="export-card-title">Morning</div><div class="export-card-desc">Active morning drugs</div><div class="btns"><button class="btn-gold btn-sm" onclick="exportMedsPDF('morning')">PDF</button><button class="btn-wa btn-sm" onclick="sendMedsWA('morning')">WhatsApp</button></div></div>
+        <div class="export-card"><div class="export-card-icon">☀️</div><div class="export-card-title">Afternoon</div><div class="export-card-desc">Active afternoon drugs</div><div class="btns"><button class="btn-gold btn-sm" onclick="exportMedsPDF('afternoon')">PDF</button><button class="btn-wa btn-sm" onclick="sendMedsWA('afternoon')">WhatsApp</button></div></div>
+        <div class="export-card"><div class="export-card-icon">🌙</div><div class="export-card-title">Evening</div><div class="export-card-desc">Active evening drugs</div><div class="btns"><button class="btn-gold btn-sm" onclick="exportMedsPDF('evening')">PDF</button><button class="btn-wa btn-sm" onclick="sendMedsWA('evening')">WhatsApp</button></div></div>
+        <div class="export-card"><div class="export-card-icon">🆘</div><div class="export-card-title">SOS</div><div class="export-card-desc">Active as-needed drugs</div><div class="btns"><button class="btn-gold btn-sm" onclick="exportMedsPDF('sos')">PDF</button><button class="btn-wa btn-sm" onclick="sendMedsWA('sos')">WhatsApp</button></div></div>
+      </div>
+      <div class="export-group">All drugs at once</div>
+      <div class="export-cards">
+        <div class="export-card"><div class="export-card-icon">📋</div><div class="export-card-title">All Active Drugs</div><div class="export-card-desc">Every active drug in one list. Drugs on hold are left out.</div><div class="btns"><button class="btn-gold btn-sm" onclick="exportMedsPDF('active')">PDF</button><button class="btn-wa btn-sm" onclick="sendMedsWA('active')">WhatsApp</button></div></div>
+        <div class="export-card" style="border-color:rgba(251,191,36,.35)"><div class="export-card-icon">🗂️</div><div class="export-card-title">All Drugs (incl. on hold)</div><div class="export-card-desc">The only export that also lists drugs on hold, in their own section.</div><div class="btns"><button class="btn-primary btn-sm" onclick="exportMedsPDF('full')">PDF</button><button class="btn-wa btn-sm" onclick="sendMedsWA('full')">WhatsApp</button></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LAB REQUISITION -->
+<div id="section-labreq" class="section">
+  <div class="eyebrow">For the lab technician</div>
+  <div class="section-title">Lab Requisition</div>
+  <div class="section-sub">Tick the tests you want. MediLog prints a clean request form with your signature for the lab technician.</div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Request details</div><div id="reqSummary" class="med-stats"></div></div>
+    <div class="card-body">
+      <div class="fgrid">
+        <div class="fg"><label class="fl">Date</label><input type="date" id="req-date" style="width:100%"></div>
+        <div class="fg"><label class="fl">Priority</label><select id="req-urgency" onchange="reqSave()"><option>Routine</option><option>Urgent</option><option>STAT</option></select></div>
+        <div class="fg full"><label class="fl">Clinical notes / indication (optional)</label><textarea id="req-notes" oninput="reqSave()" placeholder="e.g. Fever for 5 days, rule out dengue and typhoid"></textarea></div>
+      </div>
+      <div class="export-group" style="margin-top:1.2rem">Quick panels</div>
+      <div class="chips" id="reqPanels"></div>
+    </div>
+  </div>
+
+  <div class="card" id="reqSelCard">
+    <div class="card-header"><div class="card-title">Tests added to this request</div><div id="reqSelCount" class="med-stats"></div></div>
+    <div class="card-body">
+      <div id="reqSelected" class="sel-chips"></div>
+      <div class="export-group" style="margin:1.1rem 0 .5rem">Add a custom test</div>
+      <div class="paste-row" style="margin:0"><input type="text" id="req-custom" placeholder="Test not in the list? Type its name and press Add" onkeydown="if(event.key==='Enter')reqAddCustom()"><button class="btn-gold btn-sm" onclick="reqAddCustom()">＋ Add</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Choose tests</div>
+      <button class="btn-secondary btn-sm" onclick="reqClear()">Clear selection</button></div>
+    <div class="card-body">
+      <input type="text" id="req-search" placeholder="🔍  Search tests (e.g. CBC, creatinine, dengue, TSH)" oninput="renderReq()">
+      <div class="chips" id="reqChips" style="margin:.9rem 0"></div>
+      <div id="reqList"></div>
+    </div>
+  </div>
+  <div class="arow" style="margin:0 0 1rem"><button class="btn-gold" onclick="exportReqPDF()">🧾 Export Requisition PDF</button></div>
+</div>
+
+<!-- TRENDS -->
+<div id="section-trends" class="section">
+  <div class="trends-head">
+    <div>
+      <div class="eyebrow">Last 7 days</div>
+      <div class="section-title">Vital Trends</div>
+      <div class="section-sub">Daily averages against international reference ranges.</div>
+    </div>
+    <button class="btn-gold" onclick="exportTrendsPDF()">📊 Export Trends PDF</button>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="card-title">Reference ranges</div></div>
+    <div class="card-body">
+      <div class="ref-grid">
+        <div class="ref-chip"><div class="ref-chip-title">Blood Pressure</div><div class="ref-chip-text">Normal 90–120 / 60–80 mmHg<br>High &gt;130/80 · Low &lt;90/60</div></div>
+        <div class="ref-chip"><div class="ref-chip-title">Blood Sugar</div><div class="ref-chip-text">Alert range 3.9–10.0 mmol/L<br>Fasting normal 3.9–5.5</div></div>
+        <div class="ref-chip"><div class="ref-chip-title">Heart Rate</div><div class="ref-chip-text">Normal 60–100 bpm<br>Brady &lt;60 · Tachy &gt;100</div></div>
+        <div class="ref-chip"><div class="ref-chip-title">SpO&#8322;</div><div class="ref-chip-text">Normal ≥95%<br>Critical &lt;90%</div></div>
+        <div class="ref-chip"><div class="ref-chip-title">Temperature</div><div class="ref-chip-text">Normal 97–99°F<br>Fever &gt;100.4°F</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="trends-grid" id="trendsGrid"></div>
+</div>
+
+<!-- EXPORT -->
+<div id="section-export" class="section">
+  <div class="eyebrow">Reports</div>
+  <div class="section-title">Export &amp; Share</div>
+  <div class="section-sub">Print-ready PDFs and WhatsApp messages. Drugs on hold never appear in these reports.</div>
+
+  <div class="hero-export">
+    <h3>⭐ Grand Patient Summary</h3>
+    <p>Page 1: patient details and chief complaints. Page 2: active medications with times per day, the day's vitals and care, and the sign-off block with your editable signatories and digital signature.</p>
+    <button class="btn-gold" onclick="exportGrandPDF()">Generate Grand Summary PDF</button>
+  </div>
+
+  <div class="export-group">Vitals reports</div>
+  <div class="export-cards">
+    <div class="export-card"><div class="export-card-icon">🌅</div><div class="export-card-title">Morning Session</div><div class="export-card-desc">Vitals and care for the morning</div><div class="btns"><button class="btn-gold btn-sm" onclick="exportSessionPDF('morning')">PDF</button><button class="btn-wa btn-sm" onclick="sendSessionWA('morning')">WhatsApp</button></div></div>
+    <div class="export-card"><div class="export-card-icon">☀️</div><div class="export-card-title">Afternoon Session</div><div class="export-card-desc">Vitals and care for the afternoon</div><div class="btns"><button class="btn-gold btn-sm" onclick="exportSessionPDF('afternoon')">PDF</button><button class="btn-wa btn-sm" onclick="sendSessionWA('afternoon')">WhatsApp</button></div></div>
+    <div class="export-card"><div class="export-card-icon">🌙</div><div class="export-card-title">Evening Session</div><div class="export-card-desc">Vitals and care for the evening</div><div class="btns"><button class="btn-gold btn-sm" onclick="exportSessionPDF('evening')">PDF</button><button class="btn-wa btn-sm" onclick="sendSessionWA('evening')">WhatsApp</button></div></div>
+    <div class="export-card"><div class="export-card-icon">📄</div><div class="export-card-title">Full Day</div><div class="export-card-desc">All three sessions plus active medications</div><div class="btns"><button class="btn-primary btn-sm" onclick="exportPDF()">PDF</button><button class="btn-wa btn-sm" onclick="sendWhatsApp()">WhatsApp</button></div></div>
+    <div class="export-card"><div class="export-card-icon">📊</div><div class="export-card-title">7-Day Summary</div><div class="export-card-desc">Weekly table of every reading</div><div class="btns"><button class="btn-primary btn-sm" onclick="export7DayPDF()">PDF</button></div></div>
+    <div class="export-card"><div class="export-card-icon">🗄️</div><div class="export-card-title">Local Backup</div><div class="export-card-desc">Save a copy to this device, or restore one</div><div class="btns"><button class="btn-secondary btn-sm" onclick="backupData()">Download</button><input type="file" id="restoreFile" accept=".json" style="display:none;" onchange="restoreData(event)"><button class="btn-secondary btn-sm" onclick="document.getElementById('restoreFile').click()">Restore</button></div></div>
+  </div>
+
+  <div class="card" id="sigCard">
+    <div class="card-header"><div class="card-title">✍️ My signature &amp; signatories</div></div>
+    <div class="card-body">
+      <div class="sig-grid">
+        <div>
+          <label class="fl">Digital signature</label>
+          <div class="sig-preview" id="sigPreview"></div>
+          <div class="arow" style="margin-top:.7rem">
+            <button class="btn-gold btn-sm" onclick="document.getElementById('sigFile').click()">⬆ Upload image</button>
+            <input type="file" id="sigFile" accept="image/*" style="display:none" onchange="sigFromImage(this.files[0]);this.value=''">
+            <button class="btn-secondary btn-sm" onclick="openSigPad()">✏️ Draw it</button>
+            <button class="btn-danger btn-sm" id="sigRemoveBtn" onclick="sigRemove()">Remove</button>
+          </div>
+          <label class="toggle-row" style="margin-top:.8rem"><input type="checkbox" id="sig-clean" checked><span>Clean the background<small>For a photo of a signature on paper: makes it transparent so it prints cleanly.</small></span></label>
+        </div>
+        <div class="fgrid single">
+          <div class="fg"><label class="fl">Name under signature</label><input type="text" id="sig-name" placeholder="e.g. Dr. Raiyan Choudhury" oninput="sigField()"></div>
+          <div class="fg"><label class="fl">Title (one line per row)</label><textarea id="sig-title" placeholder="e.g. Intern Doctor&#10;Sylhet MAG Osmani Medical College Hospital" oninput="sigField()"></textarea></div>
+          <label class="toggle-row"><input type="checkbox" id="sig-indiv" onchange="sigField()"><span>Add my signature to Medication and Lab Requisition PDFs<small>Printed at the bottom right as the doctor's signature.</small></span></label>
+        </div>
+      </div>
+      <div class="export-group" style="margin:1.4rem 0 .7rem">Grand Summary signatories (up to 4)</div>
+      <div id="signatoryList"></div>
+      <div class="arow"><button class="btn-secondary btn-sm" id="sgAddBtn" onclick="sgAdd()">＋ Add signatory</button><button class="btn-secondary btn-sm" onclick="sgReset()">Reset to default</button></div>
+      <p class="hint" style="margin-top:.7rem">Tick “My signature” on a row to print your digital signature in that box. Leave a name empty to sign by hand. Synced across your devices.</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:1.3rem;">
+    <div class="card-header">
+      <div class="card-title">☁️ Cloud backups (Firebase)</div>
+      <button class="btn-gold btn-sm" onclick="createBackup()">＋ Create backup now</button>
+    </div>
+    <div class="card-body" style="padding:.9rem 0 .4rem;">
+      <div class="hint" style="padding:0 1.4rem;">Keeps your 10 most recent backups. Restoring overwrites current data on all devices.</div>
+      <div id="backupList" style="margin-top:.6rem;"><div class="hint" style="padding:.5rem 1.4rem;">Connect Firebase to see backups.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="section-settings" class="section">
+  <div class="eyebrow">Preferences</div>
+  <div class="section-title">Settings</div>
+  <div class="section-sub">Firebase sync · Patient profile · WhatsApp</div>
+
+  <div class="setup-banner">
+    <div class="setup-banner-icon">🔥</div>
+    <div>
+      <h4>Firebase sync is built in</h4>
+      <p>
+        Credentials are built into this app and connect automatically. The dot at the top turns green when synced. Press <b>Connect Firebase</b> only if it shows red.<br>
+        <b>Hosting:</b> <code>https://itsraiyanchy-design.github.io/medilog</code>. Share this link with your nurse. Same link, same data.
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Firebase configuration</div></div>
+    <div class="card-body">
+      <div class="fgrid">
+        <div class="fg full"><label class="fl">API Key</label><input type="text" id="fb-apiKey" value="AIzaSyBPcaEP7iirmYBFBXgUqcLZXOclal1z4R8"></div>
+        <div class="fg"><label class="fl">Auth Domain</label><input type="text" id="fb-authDomain" value="medilog-raiyan.firebaseapp.com"></div>
+        <div class="fg"><label class="fl">Database URL</label><input type="text" id="fb-databaseURL" value="https://medilog-raiyan-default-rtdb.asia-southeast1.firebasedatabase.app/"></div>
+        <div class="fg"><label class="fl">Project ID</label><input type="text" id="fb-projectId" value="medilog-raiyan"></div>
+        <div class="fg"><label class="fl">App ID</label><input type="text" id="fb-appId" value="1:314990750704:web:0851d367756347ac6b4b35"></div>
+      </div>
+      <div class="arow">
+        <button class="btn-primary" onclick="initFirebase(true)">Connect Firebase</button>
+        <button class="btn-secondary" onclick="disconnectFirebase()">Disconnect</button>
+        <button class="btn-secondary" onclick="runFBDiagnostics()">🔍 Run Diagnostics</button>
+        <span id="fbStatus" class="hint"></span>
+      </div>
+      <div id="fbDiagBox" style="display:none;margin-top:1rem;background:#060304;border:1px solid var(--line);border-radius:12px;padding:.9rem 1.1rem;font-family:var(--f-mono);font-size:.74rem;color:#9ae6b4;max-height:280px;overflow-y:auto;white-space:pre-wrap;line-height:1.5;"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Patient profile</div></div>
+    <div class="card-body">
+      <div class="profile-form">
+        <div class="fg"><label class="fl">Full Name</label><input type="text" id="p-name" placeholder="Patient's full name"></div>
+        <div class="fg"><label class="fl">Age</label><input type="number" id="p-age" placeholder="Age"></div>
+        <div class="fg"><label class="fl">Gender</label><select id="p-gender"><option value="">Select…</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+        <div class="fg"><label class="fl">Ward / Bed</label><input type="text" id="p-ward" placeholder="e.g. Ward 4, Bed 7"></div>
+        <div class="fg"><label class="fl">Diagnosis</label><input type="text" id="p-diagnosis" placeholder="Primary diagnosis"></div>
+        <div class="fg"><label class="fl">Attending Physician</label><input type="text" id="p-doctor" placeholder="Dr. Name"></div>
+        <div class="fg"><label class="fl">Admission Date</label><input type="date" id="p-admission" style="width:100%"></div>
+        <div class="fg"><label class="fl">Hospital</label><input type="text" id="p-hospital" placeholder="Hospital name"></div>
+      </div>
+      <div class="arow"><button class="btn-primary" onclick="saveProfile()">Save Profile</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">WhatsApp</div></div>
+    <div class="card-body">
+      <div class="fgrid single">
+        <div class="fg"><label class="fl">Recipient phone (with country code)</label><input type="text" id="wa-number" placeholder="+8801XXXXXXXXX" oninput="saveWANumber()"><div class="hint">e.g. +8801712345678</div></div>
+        <div class="fg"><label class="fl">Auto-export after saving a session</label><select id="wa-auto" onchange="saveWASettings()"><option value="none">Disabled</option><option value="wa">WhatsApp only</option><option value="pdf">PDF only</option><option value="both">Both PDF + WhatsApp</option></select></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">⚠️ Danger zone</div></div>
+    <div class="card-body"><button class="btn-danger" onclick="clearAll()">Clear all local data</button></div>
+  </div>
+</div>
+
+</main>
+
+<!-- MEDICATION MODAL -->
+<div class="modal-overlay" id="medModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeMedModal()" aria-label="Close">×</button>
+    <div class="modal-title" id="medModalTitle">💊 Add Medication</div>
+    <input type="hidden" id="med-edit-id" value="">
+    <input type="hidden" id="med-url" value=""><input type="hidden" id="med-cls" value="">
+
+    <div class="medex-box" id="medexPasteBox">
+      <label class="fl">Paste from MedEx</label>
+      <div class="paste-row">
+        <input type="text" id="med-paste" placeholder="Paste here after tapping the bookmark" oninput="autoFillMedex()" onpaste="setTimeout(autoFillMedex,0)">
+        <button class="btn-secondary btn-sm" onclick="pasteFromMedex()">Fill</button>
+      </div>
+      <button class="btn-secondary btn-sm" onclick="pasteFromClipboard()">📋 Use clipboard</button>
+      <div class="hint" style="margin-top:.5rem">Search MedEx, tap your <b>Send to MediLog</b> bookmark, then paste here. The form fills itself.</div>
+    </div>
+
+    <div class="fgrid">
+      <div class="fg"><label class="fl">Brand name *</label><input type="text" id="med-brand" placeholder="e.g. Napa"></div>
+      <div class="fg"><label class="fl">Strength</label><input type="text" id="med-strength" placeholder="e.g. 500 mg"></div>
+      <div class="fg full"><label class="fl">Generic name</label><input type="text" id="med-generic" placeholder="e.g. Paracetamol"></div>
+      <div class="fg"><label class="fl">Dosage form</label><input type="text" id="med-form" placeholder="e.g. Tablet"></div>
+      <div class="fg"><label class="fl">Company</label><input type="text" id="med-company" placeholder="e.g. Beximco Pharmaceuticals"></div>
+      <div class="fg"><label class="fl">Dose (optional)</label><input type="text" id="med-dose" placeholder="e.g. 1 tablet, 5 ml, 2 puffs"></div>
+      <div class="fg"><label class="fl">Instruction</label><input type="text" id="med-schedule" placeholder="e.g. After meal"></div>
+      <div class="fg full">
+        <label class="fl">Dose times</label>
+        <div class="time-pick">
+          <label><input type="checkbox" id="med-morning"> 🌅 Morning</label>
+          <label><input type="checkbox" id="med-afternoon"> ☀️ Afternoon</label>
+          <label><input type="checkbox" id="med-evening"> 🌙 Evening</label>
+          <label class="sos-pick"><input type="checkbox" id="med-sos"> 🆘 SOS (as needed)</label>
+        </div>
+      </div>
+      <div class="fg full">
+        <label class="toggle-row abx"><input type="checkbox" id="med-abx" onchange="toggleAbx()"><span>💉 This is an antibiotic<small>Antibiotics need a start date so the day count can be tracked.</small></span></label>
+      </div>
+      <div class="fgrid full" id="abxFields" style="grid-column:1/-1;">
+        <div class="fg"><label class="fl">Start date *</label><input type="date" id="med-start" style="width:100%"></div>
+        <div class="fg"><label class="fl">Planned duration (days, optional)</label><input type="number" id="med-days" min="1" placeholder="e.g. 7"></div>
+      </div>
+      <div class="fg full"><label class="fl">Notes (optional)</label><input type="text" id="med-notes" placeholder="e.g. Monitor renal function"></div>
+      <div class="fg full">
+        <label class="toggle-row hold"><input type="checkbox" id="med-onhold"><span>⏸ Place on hold<small>Stays in the list, but is left out of every PDF and WhatsApp export except "All Drugs".</small></span></label>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeMedModal()">Cancel</button>
+      <button class="btn-primary" id="medSaveBtn" onclick="saveMedication()">Add medication</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="sigPadModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeSigPad()" aria-label="Close">×</button>
+    <div class="modal-title">✏️ Draw your signature</div>
+    <canvas id="sigPad" class="sig-pad"></canvas>
+    <div class="hint" style="margin-top:.5rem">Sign with your finger or mouse inside the box.</div>
+    <div class="modal-actions"><button class="btn-secondary" onclick="sigPadClear()">Clear</button><button class="btn-primary" onclick="sigPadSave()">Save signature</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const PDF_FONT_REG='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';
+const PDF_FONT_BOLD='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';
+
+// ================================================================
+//  CONSTANTS
+// ================================================================
+const SESSIONS=['morning','afternoon','evening'];
+const SE={morning:'🌅',afternoon:'☀️',evening:'🌙'};
+const SL={morning:'Morning',afternoon:'Afternoon',evening:'Evening'};
+const CARE=[
+  {id:'suctioning',   label:'Suctioning',    icon:'💨'},
+  {id:'nebulization', label:'Nebulization',   icon:'🌬️'},
+  {id:'physiotherapy',label:'Physiotherapy',  icon:'🤲'},
+  {id:'postureChange',label:'Posture Change', icon:'🔄'},
+];
+const RANGES={sbp:{lo:90,hi:130},dbp:{lo:60,hi:80},bs:{lo:3.9,hi:10.0},hr:{lo:60,hi:100},spo2:{lo:95,hi:100},temp:{lo:97,hi:99}};
+
+// ================================================================
+//  LOCAL STORAGE
+// ================================================================
+const LS={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+// getters/setters now declared inside the Firebase block above
+// getVitals/setVitals now declared inside the Firebase block above
+
+// ================================================================
+//  PATIENT PANEL (inline, top of vitals)
+// ================================================================
+const PP_FIELDS=['name','age','gender','ward','diagnosis','doctor','hospital','admission','contact','complaints'];
+// getPP and setPP are declared in the Firebase block
+
+let ppSaveTimer=null;
+function schedulePPSave(){
+  clearTimeout(ppSaveTimer);
+  ppSaveTimer=setTimeout(()=>savePP(true),1500);
+}
+
+function savePP(silent=false){
+  const p={};
+  PP_FIELDS.forEach(k=>{const e=document.getElementById('pp-'+k);if(e)p[k]=e.value;});
+  setPP(p);
+  // also mirror to ml_profile so Settings page and Grand PDF stay in sync
+  const prof={name:p.name,age:p.age,gender:p.gender,ward:p.ward,diagnosis:p.diagnosis,doctor:p.doctor,hospital:p.hospital,admission:p.admission};
+  LS.set('ml_profile',prof);fbPush('profile',prof);
+  if(!silent){
+    const badge=document.getElementById('ppSavedBadge');
+    if(badge){badge.classList.add('vis');setTimeout(()=>badge.classList.remove('vis'),2500);}
+  }
+  renderPatientHero();
+}
+
+function loadPP(){
+  const p=getPP();
+  PP_FIELDS.forEach(k=>{const e=document.getElementById('pp-'+k);if(e&&p[k]!==undefined)e.value=p[k];});
+}
+
+// ================================================================
+//  FIREBASE — timestamped last-write-wins sync with backups
+// ================================================================
+
+const FB_DEFAULT = {
+  apiKey:      'AIzaSyBPcaEP7iirmYBFBXgUqcLZXOclal1z4R8',
+  authDomain:  'medilog-raiyan.firebaseapp.com',
+  databaseURL: 'https://medilog-raiyan-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId:   'medilog-raiyan',
+  appId:       '1:314990750704:web:0851d367756347ac6b4b35',
+};
+
+let fbDB = null;
+let fbListenersAttached = false;
+
+// ── timestamp helpers ──────────────────────────────────────────────
+function nowISO(){ return new Date().toISOString(); }
+function tsNewer(a, b){
+  // returns true if timestamp a is strictly newer than b (or b is absent)
+  if(!b) return true;
+  if(!a) return false;
+  return new Date(a) > new Date(b);
+}
+
+// ── sync-aware local storage ───────────────────────────────────────
+// Every piece of data is wrapped: { data: <payload>, ts: <ISO> }
+// So we can always compare which device has the newer version.
+function lsGetWrapped(key){ return LS.get(key+'__wrap') || null; }
+function lsSetWrapped(key, payload, ts){
+  LS.set(key+'__wrap', { data: payload, ts: ts||nowISO() });
+  LS.set(key, payload); // also keep plain copy for all existing readers
+}
+function lsGetPlain(key){ return LS.get(key); }
+
+// ── setters (used everywhere data is saved locally) ────────────────
+// These attach a timestamp and push to Firebase.
+
+const getMeds    = () => (LS.get('ml_meds') || []).filter(m => m && m.v === 2);
+const getProfile = () => LS.get('ml_profile') || {};
+const getPP      = () => LS.get('ml_pp') || {};
+const getWANumber= () => LS.get('ml_wa') || '';
+const getWAAuto  = () => LS.get('ml_wa_auto') || 'none';
+const getFBCfg   = () => LS.get('ml_fb_cfg') || null;
+
+function getVitals(date){ return LS.get('ml_v:'+date) || {}; }
+
+function setVitals(date, v){
+  const ts = nowISO();
+  lsSetWrapped('ml_v:'+date, v, ts);
+  fbWrite('vitals/'+date, v, ts);
+}
+
+function setMeds(m){
+  const ts = nowISO();
+  lsSetWrapped('ml_meds', m, ts);
+  fbWrite('meds', arrToFbObj(m), ts);
+}
+
+function setProfile(p){
+  const ts = nowISO();
+  LS.set('ml_profile', p);
+  lsSetWrapped('ml_profile', p, ts);
+  fbWrite('profile', p, ts);
+}
+
+function setPP(p){
+  const ts = nowISO();
+  LS.set('ml_pp', p);
+  lsSetWrapped('ml_pp', p, ts);
+  fbWrite('pp', p, ts);
+}
+
+// ── Firebase array↔object helpers ─────────────────────────────────
+// Firebase doesn't store JS arrays — it converts them to {0:{},1:{},...}
+// We do this explicitly so round-trips are always lossless.
+function arrToFbObj(arr){
+  const o = {};
+  (arr||[]).forEach((v,i) => { o[i] = v; });
+  return o;
+}
+function fbObjToArr(raw){
+  if(!raw) return [];
+  if(Array.isArray(raw)) return raw; // Firebase sometimes returns real arrays for small data
+  return Object.keys(raw).sort((a,b)=>Number(a)-Number(b)).map(k=>raw[k]);
+}
+
+// ── write to Firebase with an envelope: { _ts, _data } ────────────
+// Putting _ts alongside _data in Firebase means the other device can
+// compare timestamps before accepting the value.
+function fbWrite(path, data, ts){
+  if(!fbDB) return;
+  fbDB.ref('medilog/'+path).set({ _ts: ts, _data: data })
+    .catch(e => console.warn('fbWrite('+path+'):', e.message));
+}
+
+// Backward-compat alias used by older call sites (patient panel, etc.)
+function fbPush(path, data){ fbWrite(path, data, nowISO()); }
+
+// ── push local data to Firebase ONLY where it is newer than the cloud copy ──
+function pushIfNewer(path, w, enc){
+  if(!fbDB || !w) return;
+  fbDB.ref('medilog/'+path).once('value').then(snap=>{
+    const env = snap.val();
+    const remote = env ? unwrap(env) : null;
+    if(!remote || tsNewer(w.ts, remote.ts)){
+      return fbDB.ref('medilog/'+path).set({ _ts: w.ts, _data: enc ? enc(w.data) : w.data });
+    }
+  }).catch(e => console.warn('push '+path, e.message));
+}
+function pushAllLocalData(){
+  if(!fbDB) return;
+  for(let i=0;i<30;i++){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const ds = dateStr(d);
+    pushIfNewer('vitals/'+ds, lsGetWrapped('ml_v:'+ds));
+  }
+  pushIfNewer('meds',    lsGetWrapped('ml_meds'), arrToFbObj);
+  pushIfNewer('pp',      lsGetWrapped('ml_pp'));
+  pushIfNewer('profile', lsGetWrapped('ml_profile'));
+  pushIfNewer('sig',     lsGetWrapped('ml_sig'));
+  updateSyncTime();
+}
+
+// ── realtime listeners — last-write-wins using _ts ─────────────────
+function attachRealtimeListeners(){
+  if(!fbDB || fbListenersAttached) return;
+  fbListenersAttached = true;
+
+  // ── VITALS ──
+  fbDB.ref('medilog/vitals').on('value', snap=>{
+    const all = snap.val(); if(!all) return;
+    Object.entries(all).forEach(([date, envelope])=>{
+      const remote = unwrap(envelope);
+      const local  = lsGetWrapped('ml_v:'+date);
+      if(tsNewer(remote.ts, local?.ts)){
+        lsSetWrapped('ml_v:'+date, remote.data, remote.ts);
+        if(date === dateStr(currentDate)) loadDateData(true);
+      }
+    });
+    updateSyncTime();
+  });
+
+  // ── MEDS ──
+  fbDB.ref('medilog/meds').on('value', snap=>{
+    const envelope = snap.val(); if(!envelope) return;
+    const remote = unwrap(envelope);
+    const local  = lsGetWrapped('ml_meds');
+    const arr = fbObjToArr(remote.data);
+    if(tsNewer(remote.ts, local?.ts)){
+      lsSetWrapped('ml_meds', arr, remote.ts);
+      renderMeds();
+    }
+    // cloud still holds pre-MedEx drugs and nothing newer exists locally -> clear them
+    if(arr.some(m=>!isV2(m)) && !tsNewer(local?.ts, remote.ts)){
+      setMeds(arr.filter(isV2)); renderMeds();
+    }
+    updateSyncTime();
+  });
+
+  // ── PATIENT PANEL (pp) ──
+  fbDB.ref('medilog/pp').on('value', snap=>{
+    const envelope = snap.val(); if(!envelope) return;
+    const remote = unwrap(envelope);
+    const local  = lsGetWrapped('ml_pp');
+    if(tsNewer(remote.ts, local?.ts)){
+      lsSetWrapped('ml_pp', remote.data, remote.ts);
+      loadPP();
+    }
+    updateSyncTime();
+  });
+
+  // -- SIGNATURE & SIGNATORIES --
+  fbDB.ref('medilog/sig').on('value', snap=>{
+    const envelope = snap.val(); if(!envelope) return;
+    const remote = unwrap(envelope);
+    const local  = lsGetWrapped('ml_sig');
+    if(tsNewer(remote.ts, local?.ts)){
+      lsSetWrapped('ml_sig', sigFromFb(remote.data), remote.ts);
+      try{ renderSigUI(); }catch(e){}
+    }
+    updateSyncTime();
+  });
+
+  // ── PROFILE ──
+  fbDB.ref('medilog/profile').on('value', snap=>{
+    const envelope = snap.val(); if(!envelope) return;
+    const remote = unwrap(envelope);
+    const local  = lsGetWrapped('ml_profile');
+    if(tsNewer(remote.ts, local?.ts)){
+      lsSetWrapped('ml_profile', remote.data, remote.ts);
+      renderPatientHero();
+    }
+    updateSyncTime();
+  });
+}
+
+// Unwrap a Firebase envelope — handles both new {_ts,_data} format
+// and old plain-value format for backward compatibility.
+function unwrap(envelope){
+  if(envelope && typeof envelope === 'object' && '_ts' in envelope){
+    return { ts: envelope._ts, data: envelope._data };
+  }
+  // Old format — treat as fresh data with epoch ts so local wins over it
+  return { ts: '1970-01-01T00:00:00.000Z', data: envelope };
+}
+
+// ── sync time display ──────────────────────────────────────────────
+function updateSyncTime(){
+  const el = document.getElementById('syncTimeLabel');
+  if(el) el.textContent = 'Last sync: '+new Date().toLocaleTimeString('en-GB');
+}
+
+// ── status dot ────────────────────────────────────────────────────
+function syncStatus(state){
+  const dot   = document.getElementById('syncDot');
+  const label = document.getElementById('syncLabel');
+  if(!dot) return;
+  dot.className = 'sync-dot '+state;
+  if(label) label.textContent = state==='online' ? 'Synced' : 'Offline';
+}
+
+// ── BACKUP system ─────────────────────────────────────────────────
+function createBackup(){
+  if(!fbDB){ showToast('⚠ Firebase not connected'); return; }
+  const ts = nowISO();
+  const key = 'backups/'+ts.replace(/[:.]/g,'_');
+  const snapshot = {
+    _created: ts,
+    vitals: {}, meds: null, pp: null, profile: null
+  };
+  for(let i=0;i<30;i++){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const ds=dateStr(d);
+    const v=LS.get('ml_v:'+ds);
+    if(v) snapshot.vitals[ds]=v;
+  }
+  snapshot.meds    = arrToFbObj(getMeds());
+  snapshot.pp      = getPP();
+  snapshot.profile = getProfile();
+  fbDB.ref('medilog/'+key).set(snapshot)
+    .then(()=>{ showToast('✓ Backup saved: '+new Date(ts).toLocaleString('en-GB')); loadBackupList(); })
+    .catch(e=>showToast('⚠ Backup failed: '+e.message));
+}
+
+function loadBackupList(){
+  if(!fbDB) return;
+  fbDB.ref('medilog/backups').once('value').then(snap=>{
+    const all = snap.val();
+    const container = document.getElementById('backupList');
+    if(!container) return;
+    if(!all){ container.innerHTML='<div style="color:#888;font-size:.8rem;padding:.5rem;">No backups yet.</div>'; return; }
+    const keys = Object.keys(all).sort().reverse(); // newest first
+    container.innerHTML = keys.slice(0,10).map(k=>{
+      const b = all[k];
+      const label = new Date(b._created).toLocaleString('en-GB');
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:.5rem .75rem;border-bottom:1px solid rgba(139,0,0,.1);font-size:.82rem;">
+        <span>📦 ${label}</span>
+        <button class="btn-secondary btn-sm" onclick="restoreBackup('${k}')">Restore</button>
+      </div>`;
+    }).join('');
+  }).catch(e=>console.warn('loadBackupList:', e.message));
+}
+
+function restoreBackup(key){
+  if(!confirm('Restore this backup? Your current data will be replaced.')) return;
+  fbDB.ref('medilog/'+key).once('value').then(snap=>{
+    const b = snap.val();
+    if(!b){ showToast('⚠ Backup not found'); return; }
+    const ts = nowISO(); // restoring counts as a new write
+    if(b.meds){    const a=fbObjToArr(b.meds).filter(isV2); lsSetWrapped('ml_meds',a,ts); fbWrite('meds',arrToFbObj(a),ts); renderMeds(); }
+    if(b.pp){      lsSetWrapped('ml_pp',b.pp,ts); fbWrite('pp',b.pp,ts); loadPP(); }
+    if(b.profile){ lsSetWrapped('ml_profile',b.profile,ts); fbWrite('profile',b.profile,ts); renderPatientHero(); }
+    if(b.vitals){
+      Object.entries(b.vitals).forEach(([date,v])=>{
+        lsSetWrapped('ml_v:'+date,v,ts);
+        fbDB.ref('medilog/vitals/'+date).set({_ts:ts,_data:v}).catch(()=>{});
+      });
+      loadDateData(true);
+    }
+    showToast('✓ Backup restored');
+  }).catch(e=>showToast('⚠ Restore failed: '+e.message));
+}
+
+// ── Firebase init ─────────────────────────────────────────────────
+function initFirebase(showFeedback=false){
+  if(typeof firebase==='undefined' || !firebase.initializeApp){
+    syncStatus('offline');
+    setTimeout(()=>initFirebase(showFeedback), 500);
+    return;
+  }
+  try{
+    let app;
+    try{ app=firebase.app(); }
+    catch(e){ app=firebase.initializeApp(FB_DEFAULT); }
+    fbDB = firebase.database(app);
+
+    fbDB.ref('.info/connected').off();
+    fbDB.ref('.info/connected').on('value', snap=>{
+      const online = snap.val()===true;
+      syncStatus(online ? 'online' : 'offline');
+      const el = document.getElementById('fbStatus');
+      if(el) el.textContent = online ? '✓ Connected' : '⟳ Reconnecting…';
+      if(online){
+        pushAllLocalData();
+        attachRealtimeListeners();
+        loadBackupList();
+      }
+    });
+    if(showFeedback) showToast('Firebase initialised — waiting for connection…');
+  }catch(err){
+    console.error('Firebase init failed:', err);
+    syncStatus('offline');
+    if(showFeedback) showToast('⚠ Firebase error: '+err.message);
+  }
+}
+
+function disconnectFirebase(){
+  if(fbDB){
+    try{ fbDB.ref('.info/connected').off(); }catch(e){}
+    try{ fbDB.ref('medilog').off(); }catch(e){}
+  }
+  fbDB=null;
+  fbListenersAttached=false;
+  syncStatus('offline');
+  const el=document.getElementById('fbStatus');
+  if(el) el.textContent='Disconnected';
+  showToast('Firebase disconnected');
+}
+
+// ================================================================
+//  DATE
+// ================================================================
+let currentDate=new Date();
+function dateStr(d){return d.toISOString().split('T')[0];}
+function formatDate(d){return d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+function changeDate(n){currentDate.setDate(currentDate.getDate()+n);document.getElementById('dateInput').value=dateStr(currentDate);loadDateData();}
+function goToday(){currentDate=new Date();document.getElementById('dateInput').value=dateStr(currentDate);loadDateData();}
+
+// ================================================================
+//  SECTION ROUTING
+// ================================================================
+function showSection(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('section-'+id).classList.add('active');
+  const idx=['patient','vitals','medications','labreq','trends','export','settings'].indexOf(id);
+  if(idx>=0)document.querySelectorAll('.nav-tab')[idx].classList.add('active');
+  if(id==='trends')renderTrends();
+  if(id==='settings')loadSettingsForm();
+  if(id==='patient')loadPP();
+  if(id==='export'){loadBackupList();renderSigUI();}
+  if(id==='labreq')reqInit();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ================================================================
+//  VITALS STATUS
+// ================================================================
+function vs(key,val){const r=RANGES[key];if(!r)return null;const v=parseFloat(val);if(isNaN(v))return null;if(v>r.hi)return'high';if(v<r.lo)return'low';return'normal';}
+function sc(s){return{normal:'#22C55E',high:'#EF4444',low:'#3B82F6'}[s]||'#aaa';}
+function sb(key,val){
+  if(!val)return'';const s=vs(key,val);if(!s)return'';
+  return`<div class="vital-status"><div class="status-dot status-${s}"></div><span class="status-text text-${s}">${{normal:'Normal',high:'HIGH ▲',low:'LOW ▼'}[s]}</span></div>`;
+}
+
+// ================================================================
+//  SESSION CARD RENDER
+// ================================================================
+function renderSessionCard(session,data){
+  const d=data[session]||{};
+  return`<div class="session-card" id="sc-${session}">
+  <div class="session-header sh-${session}">
+    <span class="session-label">${SE[session]} ${SL[session]}</span>
+    <div style="display:flex;align-items:center;gap:.4rem;">
+      <span class="session-saved-badge ${d.savedAt?'vis':''}" id="badge-${session}">✓ Saved</span>
+      <span class="session-time">${{morning:'06–10h',afternoon:'12–14h',evening:'18–20h'}[session]}</span>
+    </div>
+  </div>
+  <div class="session-fields">
+    <div class="field-group">
+      <div class="field-label">Blood Pressure <span class="field-unit">mmHg</span></div>
+      <div class="field-row">
+        <input type="number" id="${session}-sbp" placeholder="Sys" value="${d.sbp||''}" min="0" max="300">
+        <span class="bp-slash">/</span>
+        <input type="number" id="${session}-dbp" placeholder="Dia" value="${d.dbp||''}" min="0" max="200">
+      </div>${sb('sbp',d.sbp)}
+    </div>
+    <div class="field-group">
+      <div class="field-label">Blood Sugar <span class="field-unit">mmol/L</span></div>
+      <input type="number" id="${session}-bs" placeholder="e.g. 5.6" step="0.1" value="${d.bs||''}">${sb('bs',d.bs)}
+    </div>
+    <div class="field-group">
+      <div class="field-label">Heart Rate <span class="field-unit">bpm</span></div>
+      <input type="number" id="${session}-hr" placeholder="e.g. 75" value="${d.hr||''}">${sb('hr',d.hr)}
+    </div>
+    <div class="field-group">
+      <div class="field-label">SpO&#8322; <span class="field-unit">%</span></div>
+      <input type="number" id="${session}-spo2" placeholder="e.g. 98" value="${d.spo2||''}" min="0" max="100">${sb('spo2',d.spo2)}
+    </div>
+    <div class="field-group">
+      <div class="field-label">Temperature <span class="field-unit">°F</span></div>
+      <input type="number" id="${session}-temp" placeholder="e.g. 98.6" value="${d.temp||''}" step="0.1">${sb('temp',d.temp)}
+    </div>
+    <div class="care-section">
+      <div class="care-section-title">🩺 Care Performed (optional)</div>
+      <div class="care-grid">
+        ${CARE.map(c=>`<label class="care-toggle ${d[c.id]?'chk':''}"><input type="checkbox" id="${session}-${c.id}" ${d[c.id]?'checked':''} onchange="this.closest('.care-toggle').classList.toggle('chk',this.checked)">${c.icon} ${c.label}</label>`).join('')}
+      </div>
+    </div>
+    <div class="field-group" style="margin-top:.28rem;">
+      <div class="field-label">📝 Remarks</div>
+      <textarea id="${session}-remarks" placeholder="Notes, observations…" rows="2">${d.remarks||''}</textarea>
+    </div>
+    <div class="arow" style="margin-top:.3rem;">
+      <button class="btn-primary btn-sm" onclick="saveSession('${session}')">💾 Save ${SL[session]}</button>
+      <button class="btn-gold btn-sm" onclick="exportSessionPDF('${session}')">PDF</button>
+      <button class="btn-wa btn-sm" onclick="sendSessionWA('${session}')">WA</button>
+    </div>
+  </div>
+</div>`;
+}
+
+function loadDateData(silent=false){
+  const v=document.getElementById('dateInput').value;
+  if(v)currentDate=new Date(v+'T12:00:00');
+  if(!silent)document.getElementById('dateLabel').textContent=formatDate(currentDate);
+  const data=getVitals(dateStr(currentDate));
+  document.getElementById('sessionsGrid').innerHTML=SESSIONS.map(s=>renderSessionCard(s,data)).join('');
+  updateSummary(data);
+}
+
+function updateSummary(data){
+  const rev=['evening','afternoon','morning'];
+  const lat={};
+  rev.forEach(s=>{const d=data[s]||{};
+    if(d.sbp&&!lat.sbp)lat.sbp={v:`${d.sbp}/${d.dbp}`,r:d.sbp,s};
+    if(d.bs&&!lat.bs)lat.bs={v:d.bs,r:d.bs,s};
+    if(d.hr&&!lat.hr)lat.hr={v:d.hr,r:d.hr,s};
+    if(d.spo2&&!lat.spo2)lat.spo2={v:d.spo2,r:d.spo2,s};
+    if(d.temp&&!lat.temp)lat.temp={v:d.temp,r:d.temp,s};
+  });
+  [['bp','sbp'],['bs','bs'],['hr','hr'],['spo2','spo2'],['temp','temp']].forEach(([id,key])=>{
+    const el=document.getElementById('sum-'+id);
+    const sel=document.getElementById('sum-'+id+'-s');
+    if(!el)return;
+    const o=lat[key];
+    if(o){const s=vs(key,o.r);el.textContent=o.v;el.style.color=sc(s);el.closest('.vital-chip').style.borderTop=`3px solid ${sc(s)}`;if(sel)sel.textContent=SL[o.s];}
+    else{el.textContent='—';el.style.color='var(--crimson)';el.closest('.vital-chip').style.borderTop='';if(sel)sel.textContent='';}
+  });
+}
+
+// ================================================================
+//  SAVE SESSION
+// ================================================================
+function saveSession(session){
+  const req=['sbp','dbp','bs','hr','spo2','temp'];
+  const miss=req.filter(f=>!document.getElementById(`${session}-${f}`)?.value.trim());
+  if(miss.length){showToast(`⚠ Fill: ${miss.join(', ')}`);return;}
+  const date=dateStr(currentDate);
+  const data=getVitals(date);
+  data[session]={
+    sbp:document.getElementById(`${session}-sbp`).value,
+    dbp:document.getElementById(`${session}-dbp`).value,
+    bs: document.getElementById(`${session}-bs`).value,
+    hr: document.getElementById(`${session}-hr`).value,
+    spo2:document.getElementById(`${session}-spo2`).value,
+    temp:document.getElementById(`${session}-temp`).value,
+    remarks:document.getElementById(`${session}-remarks`).value,
+    savedAt:new Date().toISOString(),
+  };
+  CARE.forEach(c=>{data[session][c.id]=document.getElementById(`${session}-${c.id}`)?.checked||false;});
+  setVitals(date,data);
+  const badge=document.getElementById('badge-'+session);
+  if(badge)badge.classList.add('vis');
+  updateSummary(data);
+  showToast(`✓ ${SL[session]} saved`);
+  const auto=getWAAuto();
+  setTimeout(()=>{
+    if(auto==='pdf'||auto==='both')exportSessionPDF(session);
+    if(auto==='wa'||auto==='both')sendSessionWA(session);
+  },600);
+}
+
+// ================================================================
+//  MEDICATIONS  (v2 — MedEx-powered, hold + antibiotic tracking)
+// ================================================================
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+const isV2=m=>!!m&&m.v===2;
+const SESS_KEY={morning:'m',afternoon:'a',evening:'e'};
+const SESS_LET={morning:'M',afternoon:'A',evening:'E'};
+
+// Old-format drugs (before the MedEx rebuild) are cleared: kept out of every view and every export.
+function purgeLegacyMedsLocal(){
+  const raw=LS.get('ml_meds')||[];
+  if(raw.some(m=>!isV2(m))){
+    const w=lsGetWrapped('ml_meds');
+    lsSetWrapped('ml_meds',raw.filter(isV2),w?w.ts:'1970-01-01T00:00:00.000Z');
+  }
+}
+
+function medTitle(m){return (m.brand||m.generic||'Unnamed')+(m.strength?' '+m.strength:'');}
+function medTimes(m){return (m.sessions||[]).length;}
+function medDotsHtml(m){return SESSIONS.map(s=>`<span class="t-dot ${SESS_KEY[s]} ${(m.sessions||[]).includes(s)?'on':''}" title="${SL[s]}">${SESS_LET[s]}</span>`).join('')+`<span class="t-dot s ${m.sos?'on':''}" title="SOS (as needed)">S</span>`;}
+function medsActive(){return getMeds().filter(m=>!m.onHold);}
+function medsHeld(){return getMeds().filter(m=>m.onHold);}
+function byBrand(a,b){return (a.brand||a.generic||'').localeCompare(b.brand||b.generic||'');}
+function fmtD(iso){if(!iso)return '';const d=new Date(iso+'T00:00:00');return isNaN(d)?iso:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+
+function abxInfo(m){
+  if(!m.isAbx||!m.start)return null;
+  const s=new Date(m.start+'T00:00:00');if(isNaN(s))return null;
+  const t=new Date();t.setHours(0,0,0,0);
+  const day=Math.floor((t-s)/864e5)+1;
+  const total=parseInt(m.days)||0;
+  let label;
+  if(day<1)label='Starts in '+(1-day)+' day'+((1-day)===1?'':'s')+' · '+fmtD(m.start);
+  else if(total&&day>total)label='Course complete · Day '+day+' of '+total+' · started '+fmtD(m.start);
+  else label='Day '+day+(total?' of '+total:'')+' · started '+fmtD(m.start);
+  return {day,total,label};
+}
+
+function drugCard(m){
+  const ab=abxInfo(m);
+  const dots=medDotsHtml(m);
+  const meta=[m.form,m.company].filter(Boolean).join(' · ');
+  const holdBtn=m.onHold
+    ?`<button class="btn-unhold btn-sm" onclick="toggleHold('${m.id}')">▶ Resume</button>`
+    :`<button class="btn-hold btn-sm" onclick="toggleHold('${m.id}')">⏸ Hold</button>`;
+  return `<div class="drug ${m.isAbx?'abx':''} ${m.onHold?'held':''}">
+    <div class="drug-top"><div>
+      <div class="drug-brand">${esc(m.brand||m.generic)}${m.strength?`<span class="drug-str">${esc(m.strength)}</span>`:''}${m.onHold?'<span class="hold-badge">ON HOLD</span>':''}</div>
+      ${m.generic?`<div class="drug-generic">${esc(m.generic)}</div>`:''}
+      ${meta?`<div class="drug-meta">${esc(meta)}</div>`:''}
+    </div><div class="times">${dots}</div></div>
+    <div class="drug-dose">${m.dose?`<span class="dose-chip">${esc(m.dose)}</span>`:''}${m.schedule?`<span class="inst-chip">${esc(m.schedule)}</span>`:''}${medTimes(m)?`<span class="inst-chip">${medTimes(m)}× / day</span>`:''}${m.sos?'<span class="inst-chip sos-chip">SOS · as needed</span>':''}</div>
+    ${m.isAbx?`<div class="abx-tag">💉 Antibiotic${ab?' · '+esc(ab.label):' · no start date'}</div>`:''}
+    ${m.notes?`<div class="drug-note">${esc(m.notes)}</div>`:''}
+    <div class="drug-actions">
+      <button class="btn-secondary btn-sm" onclick="editMed('${m.id}')">✏️ Edit</button>
+      ${holdBtn}
+      <button class="btn-danger btn-sm" onclick="deleteMed('${m.id}')">🗑 Remove</button>
+    </div>
+  </div>`;
+}
+
+function renderMeds(){
+  const c=document.getElementById('medsContainer');if(!c)return;
+  const meds=getMeds();const active=meds.filter(m=>!m.onHold);const held=meds.filter(m=>m.onHold);
+  const st=document.getElementById('medStats');
+  if(st)st.innerHTML=`<span class="stat-pill"><b>${active.length}</b> active</span><span class="stat-pill hold"><b>${held.length}</b> on hold</span><span class="stat-pill abx"><b>${active.filter(m=>m.isAbx).length}</b> antibiotics</span>`;
+  if(!meds.length){c.innerHTML='<div class="empty-state"><div class="empty-icon">💊</div><b>No medications yet</b>Search a drug on medex.com.bd and tap your <b style="display:inline;color:var(--gold-light)">Send to MediLog</b> bookmark, or press “Add Medication”.</div>';return;}
+  const g={morning:[],afternoon:[],evening:[]};
+  active.forEach(m=>(m.sessions||[]).forEach(s=>{if(g[s])g[s].push(m);}));
+  const sosList=active.filter(m=>m.sos);
+  const noTime=active.filter(m=>!(m.sessions||[]).length&&!m.sos);
+  let html='';
+  SESSIONS.forEach(s=>{
+    if(!g[s].length)return;
+    html+=`<div class="med-group"><div class="med-group-hdr"><span class="ico">${SE[s]}</span><h3>${SL[s]}</h3><span class="cnt">${g[s].length} drug${g[s].length>1?'s':''}</span></div><div class="med-grid">${g[s].slice().sort(byBrand).map(drugCard).join('')}</div></div>`;
+  });
+  if(sosList.length)html+=`<div class="med-group"><div class="med-group-hdr"><span class="ico">🆘</span><h3>SOS · as needed</h3><span class="cnt">${sosList.length} drug${sosList.length>1?'s':''}</span></div><div class="med-grid">${sosList.slice().sort(byBrand).map(drugCard).join('')}</div></div>`;
+  if(noTime.length)html+=`<div class="med-group"><div class="med-group-hdr"><span class="ico">🕒</span><h3>No dose time set</h3><span class="cnt">${noTime.length}</span></div><div class="med-grid">${noTime.map(drugCard).join('')}</div></div>`;
+  if(held.length){
+    html+=`<div class="med-group"><div class="med-group-hdr"><span class="ico">⏸</span><h3>On hold</h3><span class="cnt">${held.length}</span></div></div>
+      <div class="hold-note">These drugs are paused. They are left out of every PDF and WhatsApp export except “All Drugs”.</div>
+      <div class="med-group" style="padding-top:0"><div class="med-grid">${held.slice().sort(byBrand).map(drugCard).join('')}</div></div>`;
+  }
+  c.innerHTML=html;
+}
+
+// ── modal ─────────────────────────────────────────────────────────
+function toggleAbx(){
+  const on=document.getElementById('med-abx').checked;
+  document.getElementById('abxFields').classList.toggle('show',on);
+  if(on&&!document.getElementById('med-start').value)document.getElementById('med-start').value=dateStr(new Date());
+}
+function setMedForm(o){
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v==null?'':v;};
+  set('med-brand',o.brand);set('med-strength',o.strength);set('med-generic',o.generic);set('med-form',o.form);
+  set('med-company',o.company);set('med-dose',o.dose);set('med-schedule',o.schedule);set('med-notes',o.notes);
+  set('med-url',o.url);set('med-start',o.start);set('med-days',o.days);set('med-cls',o.cls);
+  SESSIONS.forEach(s=>document.getElementById('med-'+s).checked=(o.sessions||[]).includes(s));
+  document.getElementById('med-abx').checked=!!o.isAbx;
+  document.getElementById('med-onhold').checked=!!o.onHold;
+  document.getElementById('med-sos').checked=!!o.sos;
+  document.getElementById('abxFields').classList.toggle('show',!!o.isAbx);
+}
+function openMedModal(prefill){
+  document.getElementById('medModal').classList.add('open');
+  document.getElementById('medModalTitle').textContent='💊 Add Medication';
+  document.getElementById('medSaveBtn').textContent='Add medication';
+  document.getElementById('med-edit-id').value='';
+  document.getElementById('med-paste').value='';
+  document.getElementById('medexPasteBox').style.display='';
+  setMedForm(prefill&&typeof prefill==='object'&&!prefill.target?prefill:{});
+}
+function editMed(id){
+  const m=getMeds().find(x=>x.id===id);if(!m)return;
+  document.getElementById('medModal').classList.add('open');
+  document.getElementById('medModalTitle').textContent='✏️ Edit Medication';
+  document.getElementById('medSaveBtn').textContent='Save changes';
+  document.getElementById('med-edit-id').value=id;
+  document.getElementById('medexPasteBox').style.display='none';
+  setMedForm(m);
+}
+function closeMedModal(){document.getElementById('medModal').classList.remove('open');}
+
+function saveMedication(){
+  const v=id=>document.getElementById(id).value.trim();
+  const brand=v('med-brand'),generic=v('med-generic'),dose=v('med-dose');
+  if(!brand&&!generic){showToast('⚠ Enter the brand or generic name');return;}
+  const onHold=document.getElementById('med-onhold').checked;
+  const sessions=SESSIONS.filter(s=>document.getElementById('med-'+s).checked);
+  const sos=document.getElementById('med-sos').checked;
+  if(!sessions.length&&!sos&&!onHold){showToast('⚠ Choose a dose time or SOS, or place on hold');return;}
+  const isAbx=document.getElementById('med-abx').checked;
+  const start=v('med-start');
+  if(isAbx&&!start){showToast('⚠ Antibiotics need a start date');return;}
+  const entry={v:2,brand,strength:v('med-strength'),generic,form:v('med-form'),company:v('med-company'),cls:v('med-cls'),url:v('med-url'),
+    dose,schedule:v('med-schedule'),sessions,sos,notes:v('med-notes'),isAbx,start:isAbx?start:'',days:isAbx?(v('med-days')||''):'',onHold};
+  const meds=getMeds();const id=document.getElementById('med-edit-id').value;
+  if(id){
+    const i=meds.findIndex(x=>x.id===id);
+    if(i>=0){entry.id=id;entry.addedAt=meds[i].addedAt||nowISO();entry.editedAt=nowISO();meds[i]=entry;}
+    showToast('✓ Medication updated');
+  }else{
+    entry.id=uid();entry.addedAt=nowISO();meds.push(entry);
+    showToast('✓ '+medTitle(entry)+' added');
+  }
+  setMeds(meds);closeMedModal();renderMeds();
+}
+function deleteMed(id){if(!confirm('Remove this medication permanently?'))return;setMeds(getMeds().filter(m=>m.id!==id));renderMeds();showToast('Removed');}
+function toggleHold(id){
+  const meds=getMeds();const m=meds.find(x=>x.id===id);if(!m)return;
+  m.onHold=!m.onHold;m.editedAt=nowISO();setMeds(meds);renderMeds();
+  showToast(m.onHold?'⏸ '+medTitle(m)+' placed on hold':'▶ '+medTitle(m)+' resumed');
+}
+
+// ── MedEx import ──────────────────────────────────────────────────
+function applyMedex(o){
+  const set=(id,v)=>{if(v!=null&&v!==''){document.getElementById(id).value=v;}};
+  set('med-brand',o.brand);set('med-strength',o.strength);set('med-generic',o.generic);
+  set('med-form',o.form);set('med-company',o.company);set('med-url',o.url);set('med-cls',o.cls);
+}
+function parseMedexText(txt){
+  txt=(txt||'').trim();if(!txt)return null;
+  if(txt.startsWith('MEDEX::'))txt=txt.slice(7);
+  try{const o=JSON.parse(txt);if(o&&(o.brand||o.generic))return o;}catch(e){}
+  const m=txt.match(/medex\.com\.bd\/brands\/\d+\/([a-z0-9\-]+)/i);
+  if(m){
+    const words=m[1].split('-');let i=words.findIndex(w=>/\d/.test(w));if(i<1)i=words.length;
+    const cap=w=>w.charAt(0).toUpperCase()+w.slice(1);
+    return {brand:words.slice(0,i).map(cap).join(' '),strength:words.slice(i).join(' '),url:txt.split(/[?#\s]/)[0]};
+  }
+  return null;
+}
+function pasteFromMedex(){
+  const o=parseMedexText(document.getElementById('med-paste').value);
+  if(!o){showToast('⚠ That is not MedEx data or a MedEx link');return;}
+  applyMedex(o);showToast('✓ Filled from MedEx — add the dose');
+}
+
+function autoFillMedex(){
+  const o=parseMedexText(document.getElementById('med-paste').value);
+  if(o&&o.brand){applyMedex(o);showToast('✓ Filled from MedEx — add the dose');}
+}
+async function pasteFromClipboard(){
+  try{
+    const t=await navigator.clipboard.readText();
+    const o=parseMedexText(t);
+    if(!o){showToast('⚠ Clipboard has no MedEx data');return;}
+    document.getElementById('med-paste').value=t;applyMedex(o);showToast('✓ Filled from clipboard — add the dose');
+  }catch(e){showToast('⚠ Clipboard blocked — paste into the box instead');}
+}
+function handleHashImport(){
+  const h=location.hash||'';
+  if(h.indexOf('#medex=')!==0)return;
+  let o=null;try{o=JSON.parse(decodeURIComponent(h.slice(7)));}catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  if(o&&(o.brand||o.generic)){showSection('medications');openMedModal(o);showToast('✓ Drug received from MedEx — add the dose');}
+  else showToast('⚠ Could not read the MedEx data');
+}
+window.addEventListener('hashchange',handleHashImport);
+
+// The bookmarklet (runs on medex.com.bd, sends the drug to this app)
+function medexBookmarkletFn(APP){
+  try{
+    if(!/(^|\.)medex\.com\.bd$/.test(location.hostname)||location.pathname.indexOf('/brands/')!==0){
+      alert('MediLog: open one brand page on medex.com.bd first (the address contains /brands/).');return;
+    }
+    var bn=/[ঀ-৿]/;
+    var FORM=/tablet|capsule|syrup|suspension|injection|infusion|cream|ointment|gel|drop|spray|inhal|powder|sachet|suppositor|lotion|solution|paste|patch|granule|elixir|emulsion|vial|ampoule|lozenge|chewable|dispers|sustained|extended|modified|retard|respule|nebul|enema|shampoo|pessary/i;
+    var UNIT=/(mg|mcg|gm|ml|iu|%|unit|mmol|meq|gram)/i;
+    var parts=document.title.split('|').map(function(s){return s.replace(/\s+/g,' ').trim();});
+    var brand=parts[0]||'',strength='',form='';
+    for(var i=1;i<parts.length;i++){
+      var s=parts[i];if(!s||bn.test(s))continue;
+      if(!strength&&/\d/.test(s)&&UNIT.test(s)&&s.length<60&&!/indication/i.test(s)){strength=s;continue;}
+      if(!form&&FORM.test(s)&&s.length<45&&!/indication/i.test(s)){form=s;}
+    }
+    var generic='',company='',cls='';
+    var links=document.querySelectorAll('a[href]');
+    for(var j=0;j<links.length;j++){
+      var h=links[j].getAttribute('href')||'',tx=links[j].textContent.replace(/\s+/g,' ').trim();
+      if(!tx)continue;
+      if(!generic&&/\/generics\/\d+\//.test(h))generic=tx;
+      else if(!company&&/\/companies\/\d+\//.test(h))company=tx;
+      else if(!cls&&/\/(drug-)?classes\/\d+/.test(h))cls=tx;
+    }
+    var d={brand:brand,strength:strength,form:form,generic:generic,company:company,cls:cls,url:location.href.split('#')[0].split('?')[0]};
+    var txt='MEDEX::'+JSON.stringify(d);
+    var note=function(ok){
+      var n=document.createElement('div');
+      n.textContent=ok?('Copied: '+(brand+' '+strength).trim()+' - now paste it in MediLog'):'Could not copy automatically';
+      n.style.cssText='position:fixed;z-index:2147483647;left:50%;top:18px;transform:translateX(-50%);background:#180D11;color:#EFD590;border:1px solid #D4AF5F;border-radius:12px;padding:12px 20px;font:600 15px system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.5)';
+      document.body.appendChild(n);setTimeout(function(){n.remove();},2600);
+    };
+    var legacy=function(){
+      var t=document.createElement('textarea');t.value=txt;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();
+      var ok=false;try{ok=document.execCommand('copy');}catch(e){}
+      t.remove();note(ok);
+    };
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){note(true);},legacy);}else{legacy();}
+  }catch(err){alert('MediLog shortcut error: '+err.message);}
+}
+function appUrl(){
+  return /^https?:/.test(location.protocol)?location.origin+location.pathname:'https://itsraiyanchy-design.github.io/medilog/';
+}
+function bookmarkletCode(){
+  return 'javascript:'+encodeURIComponent('('+medexBookmarkletFn.toString()+')('+JSON.stringify(appUrl())+');void 0');
+}
+function initBookmarklet(){
+  const a=document.getElementById('bmLink');if(a)a.setAttribute('href',bookmarkletCode());
+}
+function copyBookmarklet(){
+  const code=decodeURIComponent(bookmarkletCode().slice(11));
+  const full='javascript:'+code.replace(/\s*\n\s*/g,' ');
+  const done=()=>showToast('✓ Shortcut code copied — paste it as a bookmark address');
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(full).then(done).catch(()=>fallbackCopy(full,done));}
+  else fallbackCopy(full,done);
+}
+function fallbackCopy(txt,cb){
+  const t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();
+  try{document.execCommand('copy');cb();}catch(e){showToast('⚠ Copy failed');}
+  document.body.removeChild(t);
+}
+
+// ================================================================
+//  LAB REQUISITION  — test database, picker, PDF
+// ================================================================
+// [name, sample (optional, overrides category default), fasting (optional)]
+const LAB_DB=[
+ {cat:'Hematology',ico:'🩸',s:'EDTA blood',t:[
+  ['CBC (complete blood count)'],['Hb%'],['TC / DC'],['Platelet count'],['ESR','Citrate / EDTA blood'],['Peripheral blood film (PBF)'],['Reticulocyte count'],
+  ['Blood group & Rh typing'],['PCV (haematocrit)'],['Absolute eosinophil count (AEC)'],['Malaria parasite (MP) smear'],['Malaria ICT (rapid antigen)','Whole blood'],
+  ['Sickling test'],['Hb electrophoresis'],['G6PD assay'],['Direct Coombs test'],['Indirect Coombs test','Serum'],['Bone marrow aspiration / biopsy','Marrow']]},
+ {cat:'Coagulation',ico:'🧪',s:'Citrate plasma',t:[
+  ['PT / INR'],['APTT'],['BT / CT','Bedside'],['D-dimer'],['Fibrinogen'],['Platelet function test'],['Factor VIII assay'],['Protein C / Protein S']]},
+ {cat:'Diabetes',ico:'🍬',s:'Fluoride plasma',t:[
+  ['RBS (random blood sugar)'],['FBS (fasting blood sugar)','Fluoride plasma',1],['2 hrs after breakfast (2HABF)'],['2 hrs after 75 g glucose (OGTT)','Fluoride plasma',1],
+  ['HbA1c','EDTA blood'],['Fasting insulin','Serum',1],['C-peptide','Serum'],['Serum ketones','Serum'],['Fructosamine','Serum'],['Urine microalbumin / ACR','Spot urine']]},
+ {cat:'Renal function',ico:'💧',s:'Serum',t:[
+  ['RFT (urea, creatinine, electrolytes)'],['Serum creatinine'],['Serum urea'],['BUN'],['eGFR'],['Serum uric acid'],['Cystatin C'],['24-hr urinary protein','24-hr urine'],['24-hr urinary creatinine clearance','24-hr urine']]},
+ {cat:'Electrolytes & minerals',ico:'⚡',s:'Serum',t:[
+  ['Serum electrolytes (Na, K, Cl, HCO3)'],['Serum sodium'],['Serum potassium'],['Serum calcium (total)'],['Serum ionised calcium','Heparin whole blood'],['Serum magnesium'],
+  ['Serum phosphate'],['Serum chloride'],['Serum bicarbonate / TCO2'],['Serum osmolality'],['Serum zinc'],['Serum copper']]},
+ {cat:'Liver function',ico:'🫀',s:'Serum',t:[
+  ['LFT (liver function test)'],['SGPT / ALT'],['SGOT / AST'],['Alkaline phosphatase (ALP)'],['Serum bilirubin (total, direct)'],['Serum albumin'],['Total protein / A:G ratio'],
+  ['GGT'],['Serum ammonia','Chilled EDTA plasma'],['Serum ceruloplasmin'],['Alpha-fetoprotein (AFP)'],['Anti-smooth muscle antibody'],['Anti-mitochondrial antibody (AMA)']]},
+ {cat:'Pancreas & GI',ico:'🥣',s:'Serum',t:[['Serum amylase'],['Serum lipase'],['H. pylori antibody (IgG)'],['Anti-tTG IgA (coeliac)'],['Faecal calprotectin','Stool']]},
+ {cat:'Lipid profile',ico:'🧈',s:'Serum',t:[
+  ['Lipid profile (TC, TG, HDL, LDL)','Serum',1],['Total cholesterol'],['Triglyceride','Serum',1],['HDL cholesterol'],['LDL cholesterol'],['VLDL'],['Lipoprotein (a)'],['Apolipoprotein A1 / B']]},
+ {cat:'Cardiac',ico:'❤️',s:'Serum',t:[
+  ['Troponin I (quantitative)'],['Troponin T (hs)'],['CK-MB'],['CPK (total)'],['LDH'],['NT-proBNP'],['BNP'],['Myoglobin'],['Homocysteine','Serum',1]]},
+ {cat:'Thyroid',ico:'🦋',s:'Serum',t:[
+  ['TFT (TSH, FT3, FT4)'],['TSH'],['FT4'],['FT3'],['Total T3'],['Total T4'],['Anti-TPO antibody'],['Anti-thyroglobulin antibody'],['Thyroglobulin'],['Calcitonin']]},
+ {cat:'Hormones',ico:'🧬',s:'Serum',t:[
+  ['Serum cortisol (8 AM)'],['Serum cortisol (random)'],['Prolactin'],['FSH'],['LH'],['Estradiol (E2)'],['Progesterone'],['Total testosterone'],['Free testosterone'],
+  ['DHEAS'],['17-OH progesterone'],['Intact PTH'],['Growth hormone (GH)'],['IGF-1'],['ACTH','Chilled EDTA plasma'],['AMH'],['Serum beta-hCG (quantitative)'],['Pregnancy test (urine, UPT)','Urine']]},
+ {cat:'Anaemia, iron & vitamins',ico:'🍊',s:'Serum',t:[
+  ['Serum ferritin'],['Serum iron'],['TIBC'],['Transferrin saturation'],['Vitamin B12'],['Serum folate'],['25-OH Vitamin D'],['Vitamin A'],['Vitamin B1 (thiamine)'],['Erythropoietin']]},
+ {cat:'Inflammation & autoimmune',ico:'🔥',s:'Serum',t:[
+  ['CRP (quantitative)'],['hs-CRP'],['Procalcitonin (PCT)'],['ASO titre'],['RA factor'],['Anti-CCP'],['ANA (IF)'],['Anti-dsDNA'],['ENA profile'],['C3 / C4'],
+  ['ANCA (c-ANCA, p-ANCA)'],['HLA-B27','EDTA blood'],['IgE (total)'],['Immunoglobulins (IgG, IgA, IgM)'],['Serum protein electrophoresis'],['Rose-Waaler test'],['Interleukin-6 (IL-6)'],['Serum ferritin (inflammation)']]},
+ {cat:'Infection & serology',ico:'🦠',s:'Serum',t:[
+  ['HBsAg (rapid / ELISA)'],['Anti-HBs'],['Anti-HBc total'],['HBeAg / Anti-HBe'],['HBV DNA (PCR)','EDTA plasma'],['Anti-HCV'],['HCV RNA (PCR)','EDTA plasma'],['Anti-HIV I & II'],['VDRL / RPR'],['TPHA'],
+  ['Dengue NS1 antigen'],['Dengue IgM / IgG'],['Typhidot (IgM / IgG)'],['Widal test'],['Salmonella Typhi IgM'],['Leptospira IgM'],['Scrub typhus IgM'],['Chikungunya IgM'],
+  ['Brucella agglutination'],['Kala-azar rK39 (rapid)'],['Toxoplasma IgM / IgG'],['Rubella IgM / IgG'],['CMV IgM / IgG'],['EBV VCA IgM'],['COVID-19 antigen (rapid)','Nasal swab'],['COVID-19 RT-PCR','Swab'],
+  ['Influenza A/B antigen','Nasal swab'],['TB IGRA (QuantiFERON)','Heparin blood'],['Mantoux test (TST)','Intradermal'],['Hepatitis A IgM'],['Hepatitis E IgM']]},
+ {cat:'Culture & microbiology',ico:'🧫',s:'Specimen per lab',t:[
+  ['Blood culture & sensitivity','Blood culture bottle'],['Urine culture & sensitivity','Mid-stream urine'],['Sputum for AFB (ZN stain)','Sputum'],['Sputum culture & sensitivity','Sputum'],['GeneXpert MTB / RIF','Sputum'],
+  ['Wound swab culture & sensitivity','Swab'],['Throat swab culture','Swab'],['Pus culture & sensitivity','Pus'],['Stool culture & sensitivity','Stool'],['Gram stain','Smear'],['Fungal (KOH) preparation','Smear'],['CSF culture & sensitivity','CSF']]},
+ {cat:'Urine, stool & body fluids',ico:'🧴',s:'Specimen per lab',t:[
+  ['Urine R/E','Urine'],['Urine R/E + microscopy (pus cells)','Urine'],['Urine ketone','Urine'],['Urine bile salt / pigment','Urine'],['Urine pH / specific gravity','Urine'],['24-hr urine protein','24-hr urine'],
+  ['Stool R/E','Stool'],['Stool occult blood','Stool'],['Stool for reducing substances','Stool'],['Stool for ova / cyst / parasite','Stool'],
+  ['Pleural fluid analysis (cytology, protein, sugar, ADA)','Pleural fluid'],['Ascitic fluid analysis (cell count, protein, SAAG, ADA)','Ascitic fluid'],['CSF analysis (cell count, protein, sugar)','CSF'],['Synovial fluid analysis','Synovial fluid'],['Semen analysis','Semen']]},
+ {cat:'Tumour markers',ico:'🎗️',s:'Serum',t:[['PSA (total)'],['Free PSA'],['CEA'],['CA 125'],['CA 19-9'],['CA 15-3'],['AFP'],['Beta-hCG (tumour marker)'],['LDH (tumour marker)'],['NSE']]},
+ {cat:'Blood gas & emergency',ico:'🚑',s:'Heparinised arterial blood',t:[
+  ['ABG (arterial blood gas)'],['VBG (venous blood gas)','Heparinised venous blood'],['Serum lactate','Fluoride / heparin plasma'],['Anion gap'],['Serum osmolality (emergency)','Serum'],['Drug level - digoxin','Serum'],['Drug level - phenytoin','Serum'],['Serum paracetamol level','Serum']]},
+];
+const LAB_PANELS=[
+ ['Pre-operative',['CBC (complete blood count)','Blood group & Rh typing','RBS (random blood sugar)','Serum creatinine','Serum electrolytes (Na, K, Cl, HCO3)','HBsAg (rapid / ELISA)','Anti-HCV','Anti-HIV I & II','PT / INR']],
+ ['Fever work-up',['CBC (complete blood count)','CRP (quantitative)','Malaria ICT (rapid antigen)','Dengue NS1 antigen','Typhidot (IgM / IgG)','Urine R/E','Blood culture & sensitivity']],
+ ['Sepsis',['CBC (complete blood count)','CRP (quantitative)','Procalcitonin (PCT)','Serum lactate','Blood culture & sensitivity','RFT (urea, creatinine, electrolytes)','LFT (liver function test)','ABG (arterial blood gas)']],
+ ['Diabetes follow-up',['FBS (fasting blood sugar)','2 hrs after breakfast (2HABF)','HbA1c','Serum creatinine','Lipid profile (TC, TG, HDL, LDL)','Urine microalbumin / ACR']],
+ ['Chest pain / ACS',['Troponin I (quantitative)','CK-MB','CBC (complete blood count)','RFT (urea, creatinine, electrolytes)','Lipid profile (TC, TG, HDL, LDL)','RBS (random blood sugar)']],
+ ['Anaemia work-up',['CBC (complete blood count)','Peripheral blood film (PBF)','Reticulocyte count','Serum ferritin','Serum iron','TIBC','Vitamin B12','Serum folate']],
+ ['Liver & renal',['LFT (liver function test)','RFT (urea, creatinine, electrolytes)','Serum electrolytes (Na, K, Cl, HCO3)','PT / INR']],
+ ['Thyroid',['TFT (TSH, FT3, FT4)','Anti-TPO antibody']],
+];
+const labByName={};LAB_DB.forEach(c=>c.t.forEach(t=>{labByName[t[0]]={name:t[0],cat:c.cat,s:t[1]||c.s,fast:!!t[2]};}));
+const getReq=()=>LS.get('ml_req')||{sel:[],urgency:'Routine',notes:'',custom:[]};
+function saveReq(r){LS.set('ml_req',r);}
+let REQ=null,reqCat='All';
+
+function reqInit(){
+  REQ=getReq();REQ.sel=REQ.sel||[];REQ.custom=REQ.custom||[];
+  REQ.custom.forEach(n=>{labByName[n]={name:n,cat:'Custom',s:'Per lab',fast:false};});
+  const d=document.getElementById('req-date');if(d&&!d.value)d.value=dateStr(new Date());
+  document.getElementById('req-urgency').value=REQ.urgency||'Routine';
+  document.getElementById('req-notes').value=REQ.notes||'';
+  renderReq();
+}
+function reqSave(){
+  REQ.urgency=document.getElementById('req-urgency').value;REQ.notes=document.getElementById('req-notes').value;saveReq(REQ);
+}
+function reqCats(){const c=LAB_DB.map(x=>x.cat);if(REQ.custom.length)c.push('Custom');return c;}
+function renderReq(){
+  const q=(document.getElementById('req-search').value||'').trim().toLowerCase();
+  const chips=document.getElementById('reqChips');
+  const cats=['All',...reqCats()];
+  chips.innerHTML=cats.map(c=>`<button class="chip ${reqCat===c?'on':''}" onclick="reqSetCat(this.dataset.c)" data-c="${esc(c)}">${esc(c)}</button>`).join('')+
+    `<button class="chip sel ${reqCat==='__sel'?'on':''}" onclick="reqSetCat('__sel')">Selected (${REQ.sel.length})</button>`;
+  let html='';
+  const groups=LAB_DB.map(c=>({cat:c.cat,ico:c.ico,names:c.t.map(t=>t[0])}));
+  if(REQ.custom.length)groups.push({cat:'Custom',ico:'✍️',names:REQ.custom});
+  groups.forEach(g=>{
+    if(reqCat==='__sel'){}else if(reqCat!=='All'&&reqCat!==g.cat)return;
+    let names=g.names.filter(n=>!q||n.toLowerCase().includes(q)||g.cat.toLowerCase().includes(q));
+    if(reqCat==='__sel')names=names.filter(n=>REQ.sel.includes(n));
+    if(!names.length)return;
+    html+=`<div class="req-group"><div class="req-gh"><span>${g.ico}</span><b>${esc(g.cat)}</b><em>${names.filter(n=>REQ.sel.includes(n)).length}/${names.length}</em></div><div class="req-grid">`+
+      names.map(n=>`<label class="req-item ${REQ.sel.includes(n)?'on':''}"><input type="checkbox" ${REQ.sel.includes(n)?'checked':''} data-n="${esc(n)}" onchange="reqToggle(this.dataset.n,this.checked)"><span>${esc(n)}${labByName[n]&&labByName[n].fast?'<i class="fast">fasting</i>':''}</span></label>`).join('')+`</div></div>`;
+  });
+  document.getElementById('reqList').innerHTML=html||'<div class="empty-state"><div class="empty-icon">🔎</div><b>No tests found</b>Try another word, or add it as a custom test below.</div>';
+  const se=document.getElementById('reqSelected');
+  if(se)se.innerHTML=REQ.sel.length?REQ.sel.map(n=>`<span class="sel-chip ${labByName[n]&&labByName[n].cat==='Custom'?'custom':''}">${esc(n)}<button data-n="${esc(n)}" onclick="reqToggle(this.dataset.n,false)" aria-label="Remove">×</button></span>`).join(''):'<span class="hint">Nothing added yet. Tick tests below, use a quick panel, or add a custom test.</span>';
+  const sc=document.getElementById('reqSelCount');if(sc)sc.innerHTML=`<span class="stat-pill"><b>${REQ.sel.length}</b> added</span>`;
+  const n=REQ.sel.length,fast=REQ.sel.some(x=>labByName[x]&&labByName[x].fast);
+  document.getElementById('reqSummary').innerHTML=`<span class="stat-pill"><b>${n}</b> selected</span>${fast?'<span class="stat-pill hold">⚠ <b>fasting</b> sample needed</span>':''}`;
+}
+function reqSetCat(c){reqCat=c;renderReq();}
+function reqToggle(n,on){const i=REQ.sel.indexOf(n);if(on&&i<0)REQ.sel.push(n);if(!on&&i>=0)REQ.sel.splice(i,1);reqSave();renderReq();}
+function reqPanel(i){LAB_PANELS[i][1].forEach(n=>{if(!REQ.sel.includes(n))REQ.sel.push(n);});reqSave();renderReq();showToast('✓ '+LAB_PANELS[i][0]+' panel added');}
+function reqClear(){if(!REQ.sel.length||!confirm('Clear all selected tests?'))return;REQ.sel=[];reqSave();renderReq();}
+function reqAddCustom(){
+  const e=document.getElementById('req-custom');const n=e.value.trim();if(!n)return;
+  if(!labByName[n]){labByName[n]={name:n,cat:'Custom',s:'Per lab',fast:false};REQ.custom.push(n);}
+  if(!REQ.sel.includes(n))REQ.sel.push(n);e.value='';reqSave();renderReq();showToast('✓ Added "'+n+'"');
+}
+function renderPanelButtons(){
+  const el=document.getElementById('reqPanels');if(!el)return;
+  el.innerHTML=LAB_PANELS.map((p,i)=>`<button class="chip panel" onclick="reqPanel(${i})">＋ ${esc(p[0])}</button>`).join('');
+}
+function exportReqPDF(){
+  reqSave();
+  if(!REQ.sel.length){showToast('⚠ Select at least one test');return;}
+  const date=document.getElementById('req-date').value||dateStr(new Date());
+  const P=pdfNew('Laboratory Requisition',fmtD(date));
+  const d=P.doc,M=P.M,W=P.W,cw=W-2*M;
+  pdfPatientStrip(P);
+  // urgency + notes row
+  const urg=REQ.urgency||'Routine';const ucol=urg==='STAT'?PC.hi:urg==='Urgent'?PC.hold:PC.ok;
+  pF(P,'bold',6.2,PC.gold);pTxt(P,'PRIORITY',M,P.y,{charSpace:.7});
+  pF(P,'bold',8.5,ucol);const uw=d.getTextWidth(pt(urg.toUpperCase()))+8;
+  d.setDrawColor(...ucol);d.setLineWidth(.45);d.roundedRect(M+20,P.y-4,uw,6,3,3,'S');pTxt(P,urg.toUpperCase(),M+24,P.y+.2,{charSpace:.5});
+  const fast=REQ.sel.some(x=>labByName[x]&&labByName[x].fast);
+  if(fast){pF(P,'bold',7.4,PC.hold);pTxt(P,'FASTING SAMPLE REQUIRED (8-12 hrs)',W-M,P.y+.2,{align:'right'});}
+  P.y+=7;
+  if((REQ.notes||'').trim()){
+    pF(P,'normal',8.2,PC.ink);const ln=d.splitTextToSize(pt(REQ.notes),cw-10);const bh=ln.length*4.1+9;pdfEnsure(P,bh);
+    d.setFillColor(...PC.cream);d.setDrawColor(...PC.line);d.setLineWidth(.3);d.roundedRect(M,P.y-3,cw,bh,2,2,'FD');
+    pF(P,'bold',6.2,PC.gold);pTxt(P,'CLINICAL NOTES / INDICATION',M+4,P.y+1.4,{charSpace:.6});
+    pF(P,'normal',8.2,PC.ink);ln.forEach((l,i)=>pTxt(P,l,M+4,P.y+6.2+i*4.1));P.y+=bh+3;
+  }
+  P.y+=2;
+  // grouped list
+  const cats=[...LAB_DB.map(c=>c.cat),'Custom'];const colw=(cw-6)/2;
+  cats.forEach(cat=>{
+    const names=REQ.sel.filter(n=>labByName[n]&&labByName[n].cat===cat);if(!names.length)return;
+    pdfEnsure(P,30);
+    const meta=LAB_DB.find(c=>c.cat===cat);
+    pdfSection(P,cat,PC.crim,names.length+' test'+(names.length>1?'s':''));
+    for(let i=0;i<names.length;i+=2){
+      const row=[names[i],names[i+1]].filter(Boolean);
+      const cells=row.map(n=>{pF(P,'bold',8.6,PC.ink);const l=d.splitTextToSize(pt(n),colw-9);return {n,l,s:labByName[n].s,f:labByName[n].fast};});
+      const h=Math.max(...cells.map(c=>c.l.length*4+4.2))+1.5;
+      pdfEnsure(P,h);
+      cells.forEach((c,k)=>{
+        const x=M+k*(colw+6),y=P.y;
+        d.setDrawColor(...PC.crim);d.setLineWidth(.45);d.roundedRect(x,y-3.4,4.2,4.2,.8,.8,'S');
+        d.setLineWidth(.7);d.line(x+.9,y-1.3,x+1.9,y-.3);d.line(x+1.9,y-.3,x+3.5,y-2.8);
+        pF(P,'bold',8.6,PC.ink);c.l.forEach((ln,j)=>pTxt(P,ln,x+7,y+j*4));
+        let sy=y+c.l.length*4-.2;pF(P,'normal',6.3,PC.mute);pTxt(P,c.s+(c.f?'  ·  FASTING':''),x+7,sy);
+      });
+      d.setDrawColor(...PC.line);d.setLineWidth(.15);d.line(M,P.y+h-4.4,W-M,P.y+h-4.4);
+      P.y+=h;
+    }
+    P.y+=2;
+  });
+  // totals + lab-use box
+  pdfEnsure(P,56);
+  pF(P,'bold',8.5,PC.crim);pTxt(P,'Total tests requested: '+REQ.sel.length,M,P.y);P.y+=6;
+  const bh=22;d.setDrawColor(...PC.line);d.setLineWidth(.3);d.roundedRect(M,P.y-2,cw,bh,2.5,2.5,'S');
+  pF(P,'bold',6.2,PC.gold);pTxt(P,'FOR LABORATORY USE',M+4,P.y+2.6,{charSpace:.7});
+  pF(P,'normal',7,PC.mute);
+  [['Sample collected by',0],['Date / time collected',.34],['Received by',.68]].forEach(([l,f])=>{const x=M+4+f*(cw-8);d.setDrawColor(...PC.faint);d.setLineWidth(.2);d.line(x,P.y+13,x+(cw-8)*.3,P.y+13);pTxt(P,l,x,P.y+16.5);});
+  P.y+=bh+6;
+  pdfDoctorSig(P,'Requesting doctor');
+  pdfEnd(P,`MediLog_LabRequisition_${fileSafe((getProfile().name||getPP().name))}_${date}.pdf`);showToast('✓ Lab requisition PDF ready');
+}
+
+// ================================================================
+//  SIGNATURE & SIGNATORIES  (synced; used on Grand Summary, Medication and Lab PDFs)
+// ================================================================
+const DEFAULT_SIGNATORIES=[
+  {role:'Prepared by',name:'',title:'Duty Carer',sig:false},
+  {role:'Verified by',name:'',title:'Attending Physician',sig:true}
+];
+function sigFromFb(c){
+  c=Object.assign({},c||{});
+  c.signatories=Array.isArray(c.signatories)?c.signatories:fbObjToArr(c.signatories);
+  return c;
+}
+function getSig(){
+  const c=sigFromFb(LS.get('ml_sig')||{});
+  if(!c.signatories.length&&!c._init)c.signatories=DEFAULT_SIGNATORIES.map(x=>Object.assign({},x));
+  if(c.indiv===undefined)c.indiv=true;
+  return c;
+}
+function setSig(c){
+  const ts=nowISO();c._init=true;
+  LS.set('ml_sig',c);lsSetWrapped('ml_sig',c,ts);
+  fbWrite('sig',Object.assign({},c,{signatories:arrToFbObj(c.signatories)}),ts);
+}
+let SIGCFG=null,sigTimer=null;
+function sigSaveNow(){clearTimeout(sigTimer);setSig(SIGCFG);}
+function sigPersist(){clearTimeout(sigTimer);sigTimer=setTimeout(()=>{setSig(SIGCFG);},400);}
+function renderSigUI(){
+  SIGCFG=getSig();
+  const g=id=>document.getElementById(id);if(!g('sig-name'))return;
+  g('sig-name').value=SIGCFG.name||'';g('sig-title').value=SIGCFG.title||'';g('sig-indiv').checked=SIGCFG.indiv!==false;
+  const pv=g('sigPreview');
+  pv.innerHTML=SIGCFG.img?`<img src="${SIGCFG.img}" alt="signature">`:'<span>No signature added yet</span>';
+  g('sigRemoveBtn').style.display=SIGCFG.img?'':'none';
+  const list=g('signatoryList');
+  list.innerHTML=SIGCFG.signatories.map((s,i)=>`<div class="sg-row">
+    <div class="sg-num">${i+1}</div>
+    <input type="text" placeholder="Label (e.g. Verified by)" value="${esc(s.role)}" oninput="sgSet(${i},'role',this.value)">
+    <input type="text" placeholder="Name" value="${esc(s.name)}" oninput="sgSet(${i},'name',this.value)">
+    <input type="text" placeholder="Title (e.g. Duty Carer)" value="${esc(s.title)}" oninput="sgSet(${i},'title',this.value)">
+    <label class="sg-sig"><input type="checkbox" ${s.sig?'checked':''} onchange="sgSet(${i},'sig',this.checked)"> My signature</label>
+    <button class="btn-danger btn-sm" onclick="sgDel(${i})" aria-label="Remove">✕</button></div>`).join('')||'<div class="hint">No signatories. The sign-off block will be left out.</div>';
+  g('sgAddBtn').style.display=SIGCFG.signatories.length>=4?'none':'';
+}
+function sigField(){SIGCFG.name=document.getElementById('sig-name').value;SIGCFG.title=document.getElementById('sig-title').value;SIGCFG.indiv=document.getElementById('sig-indiv').checked;sigPersist();}
+function sgSet(i,k,v){SIGCFG.signatories[i][k]=v;sigPersist();}
+function sgAdd(){if(SIGCFG.signatories.length>=4)return;SIGCFG.signatories.push({role:'',name:'',title:'',sig:false});sigSaveNow();renderSigUI();}
+function sgDel(i){SIGCFG.signatories.splice(i,1);sigSaveNow();renderSigUI();}
+function sgReset(){if(!confirm('Reset signatories to the defaults?'))return;SIGCFG.signatories=DEFAULT_SIGNATORIES.map(x=>Object.assign({},x));sigSaveNow();renderSigUI();}
+function sigRemove(){if(!confirm('Remove your saved signature?'))return;SIGCFG.img='';SIGCFG.iw=0;SIGCFG.ih=0;sigSaveNow();renderSigUI();}
+
+// image → clean transparent PNG (max 700px wide)
+function sigFromImage(file){
+  if(!file)return;
+  if(!SIGCFG)SIGCFG=getSig();
+  const url=URL.createObjectURL(file);
+  const im=new Image();
+  im.onerror=()=>{URL.revokeObjectURL(url);showToast('⚠ Could not read that image');};
+  im.onload=()=>{
+    try{
+      const sc=Math.min(1,700/im.width);const w=Math.max(1,Math.round(im.width*sc)),h=Math.max(1,Math.round(im.height*sc));
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(im,0,0,w,h);
+      URL.revokeObjectURL(url);
+      const id=x.getImageData(0,0,w,h),p=id.data;
+      let clear=0;for(let i=3;i<p.length;i+=4)if(p[i]<250)clear++;
+      const hasAlpha=clear>p.length/4*0.02;            // PNG with a transparent background: keep exactly as it is
+      if(!hasAlpha&&document.getElementById('sig-clean').checked){
+        for(let i=0;i<p.length;i+=4){
+          const lum=.299*p[i]+.587*p[i+1]+.114*p[i+2];
+          const a=Math.max(0,Math.min(1,(205-lum)/110));
+          p[i]=18;p[i+1]=22;p[i+2]=48;p[i+3]=Math.round(a*255);
+        }
+        x.putImageData(id,0,0);
+      }
+      sigCrop(cv);
+    }catch(e){showToast('⚠ Signature failed: '+e.message);}
+  };
+  im.src=url;
+}
+function sigCrop(cv){
+  const x=cv.getContext('2d'),w=cv.width,h=cv.height,p=x.getImageData(0,0,w,h).data;
+  let x0=w,y0=h,x1=0,y1=0;
+  for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){if(p[(y*w+xx)*4+3]>40){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y;}}
+  if(x1<=x0||y1<=y0){showToast('⚠ No signature found in that image');return;}
+  const pad=6;x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
+  const c2=document.createElement('canvas');c2.width=x1-x0+1;c2.height=y1-y0+1;c2.getContext('2d').drawImage(cv,x0,y0,c2.width,c2.height,0,0,c2.width,c2.height);
+  if(!SIGCFG)SIGCFG=getSig();
+  SIGCFG.img=c2.toDataURL('image/png');SIGCFG.iw=c2.width;SIGCFG.ih=c2.height;
+  sigSaveNow();renderSigUI();showToast('✓ Signature saved');
+}
+// drawing pad
+let padDown=false,padLast=null,padInk=false;
+function openSigPad(){
+  document.getElementById('sigPadModal').classList.add('open');
+  const c=document.getElementById('sigPad');c.width=720;c.height=240;sigPadClear();
+}
+function closeSigPad(){document.getElementById('sigPadModal').classList.remove('open');}
+function sigPadClear(){const c=document.getElementById('sigPad'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);padInk=false;}
+function sigPadSave(){if(!padInk){showToast('⚠ Draw your signature first');return;}sigCrop(document.getElementById('sigPad'));closeSigPad();}
+function initSigPad(){
+  const c=document.getElementById('sigPad');if(!c)return;
+  const pos=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];};
+  c.addEventListener('pointerdown',e=>{e.preventDefault();padDown=true;padLast=pos(e);c.setPointerCapture(e.pointerId);});
+  c.addEventListener('pointermove',e=>{
+    if(!padDown)return;e.preventDefault();const p=pos(e),x=c.getContext('2d');
+    x.strokeStyle='#12162f';x.lineWidth=3.2;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(padLast[0],padLast[1]);x.lineTo(p[0],p[1]);x.stroke();padLast=p;padInk=true;
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>c.addEventListener(ev,()=>{padDown=false;}));
+}
+
+// ── PDF: doctor block (individual exports) ────────────────────────
+function pdfSigImage(P,c,x,y,maxW,maxH){
+  if(!c.img||!c.iw)return;
+  let w=maxW,h=w*c.ih/c.iw;if(h>maxH){h=maxH;w=h*c.iw/c.ih;}
+  try{P.doc.addImage(c.img,'PNG',x,y+(maxH-h),w,h);}catch(e){console.warn('sig image',e.message);}
+}
+function pdfDoctorSig(P,label){
+  const c=getSig();if(c.indiv===false)return;
+  pdfEnsure(P,42);
+  const d=P.doc,W=P.W,M=P.M,bw=70,x=W-M-bw;
+  pF(P,'bold',6.2,PC.gold);pTxt(P,(label||"Doctor's signature").toUpperCase(),x,P.y,{charSpace:.7});
+  pdfSigImage(P,c,x+2,P.y+2,bw*.7,17);
+  d.setDrawColor(...PC.faint);d.setLineWidth(.3);d.line(x,P.y+21,x+bw,P.y+21);
+  let y=P.y+25.5;
+  if(c.name){pF(P,'bold',9,PC.ink);pTxt(P,c.name,x,y);y+=4.4;}
+  pF(P,'normal',7.4,PC.mute);(c.title||'').split('\n').filter(Boolean).forEach(l=>{pTxt(P,l,x,y);y+=3.6;});
+  pF(P,'normal',6.4,PC.faint);pTxt(P,'Date: '+fmtD(dateStr(new Date())),x,y+.6);
+  P.y=Math.max(P.y+30,y+4);
+}
+// ── PDF: Grand Summary sign-off from editable signatories ─────────
+function pdfSignoff(P){
+  const c=getSig(),list=c.signatories||[];if(!list.length)return;
+  const d=P.doc,M=P.M,cw=P.W-2*M,cols=Math.min(list.length,list.length===4?2:3),gap=6,bw=(cw-gap*(cols-1))/cols,bh=47;
+  const rows=Math.ceil(list.length/cols);
+  pdfEnsure(P,24+bh);
+  pdfSection(P,'Verification & sign-off',PC.deep);
+  pF(P,'normal',7.6,PC.mute);pTxt(P,'I confirm the information in this report is accurate and complete to the best of my knowledge.',M,P.y);P.y+=6;
+  for(let r=0;r<rows;r++){
+    if(r>0)pdfEnsure(P,bh+4);
+    list.slice(r*cols,r*cols+cols).forEach((s,k)=>{
+      const bx=M+k*(bw+gap),y=P.y;
+      d.setDrawColor(...PC.line);d.setLineWidth(.3);d.setFillColor(...PC.white);d.roundedRect(bx,y,bw,bh,3,3,'FD');
+      d.setFillColor(...PC.gold);d.roundedRect(bx,y,bw,1.2,.6,.6,'F');
+      pF(P,'bold',6.4,PC.gold);pTxt(P,(s.role||'Signatory').toUpperCase(),bx+4,y+6.2,{charSpace:.7});
+      if(s.sig&&c.img)pdfSigImage(P,c,bx+5,y+8,bw*.6,15);
+      d.setDrawColor(...PC.faint);d.setLineWidth(.25);d.line(bx+4,y+24.5,bx+bw-4,y+24.5);
+      pF(P,'normal',5.8,PC.faint);pTxt(P,'Signature',bx+4,y+27.4);
+      const nm=(s.sig&&!s.name&&c.name)?c.name:s.name;
+      const tt=(s.sig&&!s.title&&c.title)?c.title:s.title;
+      pF(P,'bold',8.4,nm?PC.ink:PC.faint);pTxt(P,d.splitTextToSize(pt(nm||'Printed name'),bw-8)[0],bx+4,y+32.6);
+      pF(P,'normal',7,PC.mute);pTxt(P,d.splitTextToSize(pt((tt||'').replace(/\n/g,', ')),bw-8)[0]||'',bx+4,y+36.6);
+      d.setDrawColor(...PC.faint);d.line(bx+4,y+43.4,bx+bw-4,y+43.4);pF(P,'normal',5.8,PC.faint);pTxt(P,'Date / time',bx+4,y+46);
+    });
+    P.y+=bh+4;
+  }
+}
+
+// ================================================================
+//  TRENDS
+// ================================================================
+let charts={};
+if(window.Chart){Chart.defaults.color='#AE9C90';Chart.defaults.font.family="'Manrope',system-ui,sans-serif";}
+function renderTrends(){
+  const g=document.getElementById('trendsGrid');
+  const cfgs=[
+    {id:'ch-sbp',label:'Blood Pressure — Systolic',key:'sbp',color:'#F87171',lo:90,hi:130},
+    {id:'ch-dbp',label:'Blood Pressure — Diastolic',key:'dbp',color:'#FDBA74',lo:60,hi:80},
+    {id:'ch-bs', label:'Blood Sugar',key:'bs',color:'#D4AF5F',lo:3.9,hi:10},
+    {id:'ch-hr', label:'Heart Rate',key:'hr',color:'#FB923C',lo:60,hi:100},
+    {id:'ch-spo2',label:'SpO₂ Oximetry',key:'spo2',color:'#60A5FA',lo:95,hi:100},
+    {id:'ch-temp',label:'Temperature (°F)',key:'temp',color:'#A78BFA',lo:97,hi:99},
+  ];
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(dateStr(d));}
+  const labels=days.map(d=>{const dd=new Date(d+'T12:00:00');return dd.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'});});
+  g.innerHTML=cfgs.map(c=>`<div class="trend-card"><div class="trend-card-header"><div class="trend-card-title">${c.label}</div><div class="trend-card-sub">Normal ${c.lo}–${c.hi}</div></div><div class="trend-card-body"><canvas id="${c.id}"></canvas></div></div>`).join('');
+  setTimeout(()=>{
+    cfgs.forEach(c=>{
+      const avg=days.map(d=>{const v=getVitals(d);const vals=SESSIONS.map(s=>parseFloat(v[s]?.[c.key])).filter(n=>!isNaN(n));return vals.length?Math.round(vals.reduce((a,b)=>a+b)/vals.length*10)/10:null;});
+      if(charts[c.id])charts[c.id].destroy();
+      const ctx=document.getElementById(c.id).getContext('2d');
+      charts[c.id]=new Chart(ctx,{type:'line',data:{labels,datasets:[
+        {label:c.label,data:avg,borderColor:c.color,backgroundColor:c.color+'22',borderWidth:2.5,pointRadius:5,
+         pointBackgroundColor:avg.map(v=>v===null?'#666':v>c.hi?'#EF4444':v<c.lo?'#3B82F6':'#22C55E'),
+         pointBorderColor:'#180D11',pointBorderWidth:2,tension:.3,fill:true,spanGaps:true},
+        {label:'High',data:days.map(()=>c.hi),borderColor:'rgba(239,68,68,.4)',borderDash:[6,4],borderWidth:1.5,pointRadius:0,fill:false},
+        {label:'Low', data:days.map(()=>c.lo),borderColor:'rgba(59,130,246,.4)',borderDash:[6,4],borderWidth:1.5,pointRadius:0,fill:false},
+      ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{if(ctx.datasetIndex!==0)return null;const v=ctx.parsed.y;if(v===null)return'No data';return`${v} — ${v>c.hi?'▲ High':v<c.lo?'▼ Low':'✓ Normal'}`;}}}}},
+      scales:{x:{grid:{color:'rgba(212,175,95,.08)'},ticks:{font:{size:10}}},y:{grid:{color:'rgba(212,175,95,.08)'},ticks:{font:{size:10}}}}});
+    });
+  },120);
+}
+
+// ================================================================
+//  PROFILE / SETTINGS
+// ================================================================
+function loadSettingsForm(){
+  const p=getProfile();
+  ['name','age','gender','ward','diagnosis','doctor','admission','hospital'].forEach(k=>{const e=document.getElementById('p-'+k);if(e)e.value=p[k]||'';});
+  document.getElementById('wa-number').value=getWANumber();
+  document.getElementById('wa-auto').value=getWAAuto();
+  const fb=getFBCfg();
+  if(fb){['apiKey','authDomain','databaseURL','projectId','appId'].forEach(k=>{const e=document.getElementById('fb-'+k);if(e)e.value=fb[k]||'';});}
+}
+
+function saveProfile(){
+  const p={};
+  ['name','age','gender','ward','diagnosis','doctor','admission','hospital'].forEach(k=>{const e=document.getElementById('p-'+k);if(e)p[k]=e.value.trim();});
+  setProfile(p);renderPatientHero();showToast('✓ Profile saved');
+}
+
+function saveWANumber(){setWANumber(document.getElementById('wa-number').value.trim());}
+function saveWASettings(){saveWANumber();LS.set('ml_wa_auto',document.getElementById('wa-auto').value);}
+
+function renderPatientHero(){
+  const p=getProfile();if(!p.name)return;
+  const initials=p.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  const avatarEl=document.getElementById('patientAvatar');
+  const nameEl=document.getElementById('heroName');
+  const metaEl=document.getElementById('heroMeta');
+  if(!avatarEl||!nameEl||!metaEl)return; // hero card no longer on page — safe no-op
+  avatarEl.textContent=initials;
+  nameEl.textContent=p.name;
+  const m=[];
+  if(p.age)m.push(`<span>🎂 ${p.age} yrs</span>`);
+  if(p.gender)m.push(`<span>⚧ ${p.gender}</span>`);
+  if(p.ward)m.push(`<span class="pill">📍 ${p.ward}</span>`);
+  if(p.diagnosis)m.push(`<span class="pill">🩺 ${p.diagnosis}</span>`);
+  if(p.doctor)m.push(`<span>👨‍⚕️ ${p.doctor}</span>`);
+  metaEl.innerHTML=m.join('');
+}
+
+// ================================================================
+//  TOAST
+// ================================================================
+let tt;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3500);}
+
+// ================================================================
+//  WHATSAPP
+// ================================================================
+function flagWA(key,val){const s=vs(key,val);return{normal:'✅',high:'🔴 HIGH',low:'🔵 LOW'}[s]||'';}
+
+function buildSessionMsg(session,data){
+  const p=getProfile();const d=data[session]||{};
+  let msg=`🏥 *MediLog — ${SL[session]} Session*\n📅 ${formatDate(currentDate)}\n`;
+  if(p.name)msg+=`👤 ${p.name}`;if(p.ward)msg+=` · 📍 ${p.ward}`;msg+='\n\n';
+  if(d.sbp)msg+=`🫀 BP: *${d.sbp}/${d.dbp}* mmHg ${flagWA('sbp',d.sbp)}\n`;
+  if(d.bs) msg+=`🩸 Blood Sugar: *${d.bs}* mmol/L ${flagWA('bs',d.bs)}\n`;
+  if(d.hr) msg+=`💓 Heart Rate: *${d.hr}* bpm ${flagWA('hr',d.hr)}\n`;
+  if(d.spo2)msg+=`🫁 SpO₂: *${d.spo2}*% ${flagWA('spo2',d.spo2)}\n`;
+  if(d.temp)msg+=`🌡️ Temp: *${d.temp}*°F ${flagWA('temp',d.temp)}\n`;
+  const care=CARE.filter(c=>d[c.id]);
+  if(care.length)msg+=`\n🩺 *Care:* ${care.map(c=>c.icon+' '+c.label).join(' · ')}\n`;
+  if(d.remarks)msg+=`\n📝 *Remarks:* ${d.remarks}\n`;
+  msg+=`\n📲 _MediLog_`;return msg;
+}
+
+function sendSessionWA(session){
+  const num=getWANumber().replace(/\D/g,'');
+  if(!num){showToast('⚠ Set WhatsApp number in Settings');return;}
+  const data=getVitals(dateStr(currentDate));
+  window.open(`https://wa.me/${num}?text=${encodeURIComponent(buildSessionMsg(session,data))}`,'_blank');
+  showToast(`✓ WhatsApp opened — ${SL[session]}`);
+}
+
+function sendWhatsApp(){
+  const num=getWANumber().replace(/\D/g,'');
+  if(!num){showToast('⚠ Set WhatsApp number in Settings');return;}
+  const p=getProfile();const data=getVitals(dateStr(currentDate));
+  let msg=`🏥 *MediLog Daily Report*\n📅 ${formatDate(currentDate)}\n`;
+  if(p.name)msg+=`👤 ${p.name}`;if(p.ward)msg+=` · 📍 ${p.ward}`;msg+='\n';
+  SESSIONS.forEach(s=>{
+    const d=data[s];msg+=`\n${SE[s]} *${SL[s]}*\n`;
+    if(d){
+      msg+=`  BP: ${d.sbp}/${d.dbp} ${flagWA('sbp',d.sbp)} · Sugar: ${d.bs} mmol/L ${flagWA('bs',d.bs)}\n`;
+      msg+=`  HR: ${d.hr} ${flagWA('hr',d.hr)} · SpO₂: ${d.spo2}% ${flagWA('spo2',d.spo2)} · Temp: ${d.temp}°F ${flagWA('temp',d.temp)}\n`;
+      const care=CARE.filter(c=>d[c.id]);
+      if(care.length)msg+=`  Care: ${care.map(c=>c.icon+c.label).join(' · ')}\n`;
+      if(d.remarks)msg+=`  Note: ${d.remarks}\n`;
+    }else msg+=`  _Not recorded_\n`;
+  });
+  msg+=`\n📲 _MediLog_`;
+  window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`,'_blank');
+}
+
+// ================================================================
+//  PDF KIT — modern, light (printer-friendly), gold + crimson accents
+// ================================================================
+const PC={crim:[139,0,0],deep:[92,10,24],gold:[176,141,48],goldL:[236,222,178],ink:[30,22,24],mute:[112,102,100],faint:[165,155,150],
+  line:[226,218,204],cream:[251,247,239],ok:[22,128,61],hi:[200,30,50],lo:[37,99,235],hold:[180,105,0],abx:[168,56,130],white:[255,255,255]};
+const PSESS={morning:[226,112,36],afternoon:[176,141,48],evening:[109,70,200],sos:[219,39,119]};
+
+function pt(s){
+  return String(s==null?'':s).replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/₂/g,'2')
+    .replace(/[^\n\x20-\x7E°·–—•…×±µ]/g,'');
+}
+function pdfNew(title,subtitle,opts){
+  opts=opts||{};
+  const {jsPDF}=window.jspdf;
+  const land=!!opts.landscape;
+  const doc=new jsPDF({orientation:land?'landscape':'portrait',unit:'mm',format:'a4'});
+  let font='Poppins';
+  try{
+    doc.addFileToVFS('Poppins-Regular.ttf',PDF_FONT_REG);doc.addFont('Poppins-Regular.ttf','Poppins','normal');
+    doc.addFileToVFS('Poppins-SemiBold.ttf',PDF_FONT_BOLD);doc.addFont('Poppins-SemiBold.ttf','Poppins','bold');
+  }catch(e){font='helvetica';}
+  const P={doc,W:land?297:210,H:land?210:297,M:15,y:0,title,subtitle,page:1,font,land};
+  pdfDecor(P);P.y=pdfHeader(P,true);
+  return P;
+}
+function pF(P,style,size,col){P.doc.setFont(P.font,style);P.doc.setFontSize(size);P.doc.setTextColor(...(col||PC.ink));}
+function pTxt(P,s,x,y,o){P.doc.text(pt(s),x,y,o);}
+function pDiamond(P,x,y,r,col){const d=P.doc;d.setFillColor(...col);d.triangle(x,y-r,x+r,y,x,y+r,'F');d.triangle(x,y-r,x-r,y,x,y+r,'F');}
+
+function pdfDecor(P){
+  const d=P.doc,W=P.W,H=P.H;
+  d.setFillColor(...PC.crim);d.rect(0,0,W,2.6,'F');
+  d.setFillColor(...PC.gold);d.rect(0,2.6,W,.7,'F');
+  d.setDrawColor(...PC.goldL);d.setLineWidth(.35);
+  const o=6,L=7;
+  [[o,o+3,1,1],[W-o,o+3,-1,1],[o,H-o,1,-1],[W-o,H-o,-1,-1]].forEach(([x,y,sx,sy])=>{d.line(x,y,x+sx*L,y);d.line(x,y,x,y+sy*L);});
+}
+function pdfHeader(P,first){
+  const d=P.doc,W=P.W,M=P.M;
+  pDiamond(P,M+2.2,12.2,2.4,PC.gold);
+  pF(P,'bold',first?17:12,PC.crim);pTxt(P,'MediLog',M+7,first?14:13.2);
+  if(first){pF(P,'normal',6,PC.gold);pTxt(P,'PATIENT CARE PORTAL',M+7.2,18,{charSpace:1.1});}
+  pF(P,'bold',first?13:10,PC.ink);pTxt(P,P.title,W-M,first?13.2:12.6,{align:'right'});
+  pF(P,'normal',first?8:7,PC.mute);pTxt(P,P.subtitle||'',W-M,first?18.2:17,{align:'right'});
+  const y=first?23:21;
+  d.setDrawColor(...PC.goldL);d.setLineWidth(.35);d.line(M,y,W/2-4,y);d.line(W/2+4,y,W-M,y);
+  pDiamond(P,W/2,y,1.6,PC.gold);
+  return y+7;
+}
+function pdfNewPage(P){P.doc.addPage();P.page++;pdfDecor(P);P.y=pdfHeader(P,false);}
+function pdfEnsure(P,h){if(P.y+h>P.H-20)pdfNewPage(P);}
+function pdfEnd(P,filename){
+  const d=P.doc,n=d.internal.getNumberOfPages();
+  for(let i=1;i<=n;i++){
+    d.setPage(i);
+    d.setDrawColor(...PC.goldL);d.setLineWidth(.3);d.line(P.M,P.H-14,P.W-P.M,P.H-14);
+    pF(P,'normal',6.8,PC.mute);
+    pTxt(P,'MediLog  ·  Confidential medical record',P.M,P.H-9.5);
+    pTxt(P,'Generated '+new Date().toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}),P.W/2,P.H-9.5,{align:'center'});
+    pTxt(P,'Page '+i+' of '+n,P.W-P.M,P.H-9.5,{align:'right'});
+  }
+  d.save(filename);
+}
+function pdfSection(P,label,col,right){
+  pdfEnsure(P,16);const d=P.doc,M=P.M,W=P.W;
+  d.setFillColor(...(col||PC.crim));d.roundedRect(M,P.y-4.2,2.2,6.4,1,1,'F');
+  pF(P,'bold',9,PC.ink);pTxt(P,String(label).toUpperCase(),M+5,P.y,{charSpace:.9});
+  if(right){pF(P,'normal',7.5,PC.mute);pTxt(P,right,W-M,P.y,{align:'right'});}
+  d.setDrawColor(...PC.line);d.setLineWidth(.3);d.line(M,P.y+3,W-M,P.y+3);
+  P.y+=9;
+}
+function pdfPatientStrip(P){
+  const p=Object.assign({},getProfile(),getPP());const d=P.doc,M=P.M,W=P.W;
+  const cw=W-2*M,h=22;pdfEnsure(P,h+4);
+  d.setFillColor(...PC.cream);d.setDrawColor(...PC.line);d.setLineWidth(.3);d.roundedRect(M,P.y,cw,h,3,3,'FD');
+  d.setFillColor(...PC.gold);d.roundedRect(M,P.y,1.6,h,.8,.8,'F');
+  pF(P,'bold',11.5,PC.crim);pTxt(P,p.name||'Patient name not set',M+6,P.y+7.5);
+  const cells=[['AGE / SEX',[p.age?p.age+' yrs':'',p.gender].filter(Boolean).join(' · ')||'-'],['WARD / BED',p.ward||'-'],['DIAGNOSIS',p.diagnosis||'-'],['PHYSICIAN',p.doctor?(/^dr\.?\s/i.test(p.doctor)?p.doctor:'Dr. '+p.doctor):'-']];
+  const x0=M+6,w=(cw-9)/4;
+  cells.forEach((c,i)=>{const x=x0+i*w;pF(P,'normal',5.8,PC.gold);pTxt(P,c[0],x,P.y+13.2,{charSpace:.7});pF(P,'bold',8,PC.ink);pTxt(P,d.splitTextToSize(pt(c[1]),w-3)[0]||'-',x,P.y+18);});
+  P.y+=h+6;
+}
+function pdfWrap(P,text,x,w,size,style,col,lh){
+  pF(P,style||'normal',size,col||PC.ink);
+  const lines=P.doc.splitTextToSize(pt(text),w);
+  lines.forEach(l=>{pdfEnsure(P,lh);P.doc.text(l,x,P.y);P.y+=lh;});
+  return lines.length;
+}
+function pdfStatusCol(s){return s==='high'?PC.hi:s==='low'?PC.lo:s==='normal'?PC.ok:PC.faint;}
+function pdfStatusWord(s){return s==='high'?'HIGH':s==='low'?'LOW':s==='normal'?'NORMAL':'';}
+
+// ── vitals ───────────────────────────────────────────────────────
+function pdfSessBlock(P,session,data){
+  const d=P.doc,M=P.M,cw=P.W-2*M,s=data[session]||{};
+  const col=PSESS[session];
+  pdfEnsure(P,66);
+  d.setFillColor(...col);d.roundedRect(M,P.y-4.5,cw,8.5,2,2,'F');
+  pF(P,'bold',9.5,PC.white);pTxt(P,SL[session]+' session',M+4,P.y+1);
+  pF(P,'normal',7.5,PC.white);pTxt(P,s.savedAt?'Recorded '+new Date(s.savedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Not recorded',P.W-M-4,P.y+1,{align:'right'});
+  P.y+=8;
+  const tiles=[['BLOOD PRESSURE',s.sbp&&s.dbp?s.sbp+'/'+s.dbp:'-','mmHg','sbp',s.sbp],['BLOOD SUGAR',s.bs||'-','mmol/L','bs',s.bs],['HEART RATE',s.hr||'-','bpm','hr',s.hr],['SpO2',s.spo2||'-','%','spo2',s.spo2],['TEMPERATURE',s.temp||'-','deg F','temp',s.temp]];
+  const g=3,tw=(cw-g*4)/5,th=22;
+  tiles.forEach((t,i)=>{
+    const x=M+i*(tw+g),st=vs(t[3],t[4]),c=pdfStatusCol(st);
+    d.setFillColor(...PC.white);d.setDrawColor(...PC.line);d.setLineWidth(.3);d.roundedRect(x,P.y,tw,th,2.5,2.5,'FD');
+    d.setFillColor(...(st?c:PC.line));d.roundedRect(x+3,P.y+th-3,tw-6,1,.5,.5,'F');
+    pF(P,'normal',5.6,PC.mute);pTxt(P,t[0],x+3,P.y+5.2,{charSpace:.5});
+    pF(P,'bold',t[1].length>6?11.5:14,st?c:PC.faint);pTxt(P,t[1],x+3,P.y+12.8);
+    pF(P,'normal',6.2,PC.faint);pTxt(P,t[2],x+3,P.y+16.4);
+    if(st){pF(P,'bold',5.6,c);pTxt(P,pdfStatusWord(st),x+tw-3,P.y+16.4,{align:'right',charSpace:.4});}
+  });
+  P.y+=th+4;
+  const care=CARE.filter(c=>s[c.id]);
+  pF(P,'bold',6.2,PC.gold);pTxt(P,'CARE PERFORMED',M,P.y+3,{charSpace:.7});
+  let cx=M+30;
+  if(care.length){
+    care.forEach(c=>{
+      pF(P,'bold',7.2,col);const w=d.getTextWidth(pt(c.label))+6;
+      d.setDrawColor(...col);d.setLineWidth(.35);d.roundedRect(cx,P.y-.7,w,5.6,2.8,2.8,'S');pTxt(P,c.label,cx+3,P.y+3.1);cx+=w+2.5;
+    });
+  }else{pF(P,'normal',7.2,PC.faint);pTxt(P,'None recorded',cx,P.y+3.1);}
+  P.y+=9;
+  if(s.remarks){
+    pF(P,'normal',8,PC.ink);
+    const lines=d.splitTextToSize(pt(s.remarks),cw-10);const bh=lines.length*4+9;
+    pdfEnsure(P,bh);
+    d.setFillColor(...PC.cream);d.setDrawColor(...PC.line);d.roundedRect(M,P.y,cw,bh,2,2,'FD');
+    pF(P,'bold',6.2,PC.gold);pTxt(P,'REMARKS',M+4,P.y+4.6,{charSpace:.7});
+    pF(P,'normal',8,PC.ink);lines.forEach((l,i)=>pTxt(P,l,M+4,P.y+9.4+i*4));
+    P.y+=bh+3;
+  }
+  P.y+=4;
+}
+function pdfVitalsRef(P){
+  pdfEnsure(P,10);
+  pF(P,'normal',6.5,PC.faint);
+  pTxt(P,'Reference: BP 90-130 / 60-80 mmHg   Sugar 3.9-10.0 mmol/L   HR 60-100 bpm   SpO2 95-100 %   Temp 97-99 deg F',P.M,P.y);
+  P.y+=6;
+}
+
+// ── medication list (shared by every medication PDF) ─────────────
+function pdfMedRows(P,meds,opts){
+  opts=opts||{};if(!meds.length)return;
+  const d=P.doc,M=P.M,W=P.W,cw=W-2*M;
+  const cols=[{k:'#',w:8},{k:'MEDICATION',w:cw-8-42-26-44},{k:'DOSE / INSTRUCTION',w:42},{k:'TIMES',w:26},{k:'NOTES',w:44}];
+  const head=()=>{
+    let x=M;pF(P,'bold',6.2,PC.gold);
+    cols.forEach(c=>{pTxt(P,c.k,x+(c.k==='#'?1:2),P.y,{charSpace:.6});x+=c.w;});
+    d.setDrawColor(...PC.crim);d.setLineWidth(.5);d.line(M,P.y+2,W-M,P.y+2);P.y+=5.5;
+  };
+  pdfEnsure(P,30);head();
+  meds.forEach((m,i)=>{
+    const nameW=cols[1].w-3,doseW=cols[2].w-3,noteW=cols[4].w-3;
+    pF(P,'bold',9.2,PC.ink);
+    const title=medTitle(m);
+    const tl=d.splitTextToSize(pt(title),nameW-(m.onHold?16:0));
+    pF(P,'normal',7.4,PC.mute);
+    const sub=[m.generic,m.form].filter(Boolean).join(' · ');
+    const sl=sub?d.splitTextToSize(pt(sub),nameW):[];
+    const co=m.company?d.splitTextToSize(pt(m.company),nameW)[0]:'';
+    pF(P,'bold',8.4,PC.ink);const dl=d.splitTextToSize(pt(m.dose||'-'),doseW);
+    pF(P,'normal',7.2,PC.mute);const il=m.schedule?d.splitTextToSize(pt(m.schedule),doseW):[];
+    pF(P,'normal',7.2,PC.ink);const nl=m.notes?d.splitTextToSize(pt(m.notes),noteW):[];
+    const ab=abxInfo(m);
+    const abl=m.isAbx?d.splitTextToSize(pt('ANTIBIOTIC'+(ab?' - '+ab.label:'')),noteW):[];
+    const h=Math.max(13,tl.length*4.3+sl.length*3.5+(co?3.2:0)+4,dl.length*3.9+il.length*3.4+5,(nl.length+abl.length)*3.4+5);
+    pdfEnsure(P,h+1);
+    if(P.y+h>P.H-20)head();
+    const y0=P.y-3.6;
+    if(i%2===0){d.setFillColor(...PC.cream);d.rect(M,y0,cw,h,'F');}
+    if(m.onHold){d.setFillColor(...PC.hold);d.rect(M,y0,1.1,h,'F');}
+    else if(m.isAbx){d.setFillColor(...PC.abx);d.rect(M,y0,1.1,h,'F');}
+    let x=M;
+    pF(P,'normal',7.5,PC.faint);pTxt(P,String(i+1),x+1.5,P.y+.8);x+=cols[0].w;
+    let ty=P.y+.8;
+    pF(P,'bold',9.2,m.onHold?PC.mute:PC.ink);
+    let lastY=ty,lastW=0;
+    tl.forEach(l=>{pTxt(P,l,x+2,ty);lastY=ty;lastW=d.getTextWidth(pt(l));ty+=4.3;});
+    if(m.onHold){const hx=x+2+lastW+2.5;d.setDrawColor(...PC.hold);d.setLineWidth(.35);d.roundedRect(hx,lastY-3.3,14,4.4,2.2,2.2,'S');pF(P,'bold',5.6,PC.hold);pTxt(P,'ON HOLD',hx+7,lastY-.15,{align:'center',charSpace:.3});}
+    ty-=.6;pF(P,'normal',7.4,PC.mute);sl.forEach(l=>{pTxt(P,l,x+2,ty);ty+=3.5;});
+    if(co){pF(P,'normal',6.4,PC.faint);pTxt(P,co,x+2,ty);}
+    x+=cols[1].w;
+    let dy=P.y+.8;pF(P,'bold',8.4,PC.ink);dl.forEach(l=>{pTxt(P,l,x+2,dy);dy+=3.9;});
+    pF(P,'normal',7.2,PC.mute);il.forEach(l=>{pTxt(P,l,x+2,dy);dy+=3.4;});
+    x+=cols[2].w;
+    SESSIONS.concat(['sos']).forEach((s,k)=>{
+      const on=s==='sos'?!!m.sos:(m.sessions||[]).includes(s),cx=x+3.6+k*6.3,cy=P.y+1.2;
+      if(on){d.setFillColor(...PSESS[s]);d.circle(cx,cy,2.5,'F');}else{d.setDrawColor(...PC.line);d.setLineWidth(.35);d.circle(cx,cy,2.5,'S');}
+      pF(P,'bold',6,on?PC.white:PC.faint);pTxt(P,s==='sos'?'S':SESS_LET[s],cx,cy+.85,{align:'center'});
+    });
+    const t=medTimes(m);pF(P,'normal',6.4,PC.mute);pTxt(P,t?(t+'x daily'+(m.sos?' + SOS':'')):(m.sos?'SOS / as needed':'no time set'),x+1.5,P.y+8);
+    x+=cols[3].w;
+    let ny=P.y+.8;
+    if(abl.length){pF(P,'bold',6.6,PC.abx);abl.forEach(l=>{pTxt(P,l,x+2,ny);ny+=3.4;});}
+    pF(P,'normal',7.2,PC.ink);nl.forEach(l=>{pTxt(P,l,x+2,ny);ny+=3.4;});
+    P.y+=h;
+    d.setDrawColor(...PC.line);d.setLineWidth(.2);d.line(M,P.y-3.6,W-M,P.y-3.6);
+  });
+  P.y+=3;
+}
+function pdfMedGroup(P,label,col,meds,right){
+  if(!meds.length)return;
+  pdfEnsure(P,42);
+  pdfSection(P,label,col,right||(meds.length+' drug'+(meds.length>1?'s':'')));
+  pdfMedRows(P,meds);P.y+=2;
+}
+
+// ================================================================
+//  MEDICATION EXPORTS  (held drugs only appear in 'full')
+// ================================================================
+function medsForExport(filter){
+  const active=medsActive().slice().sort(byBrand),held=medsHeld().slice().sort(byBrand);
+  if(filter==='sos')return {active:active.filter(m=>m.sos),held:[]};
+  if(SESSIONS.includes(filter))return {active:active.filter(m=>(m.sessions||[]).includes(filter)),held:[]};
+  if(filter==='full')return {active,held};
+  return {active,held:[]};
+}
+function exportMedsPDF(filter){
+  const set=medsForExport(filter);
+  if(!set.active.length&&!set.held.length){showToast('⚠ No medications to export');return;}
+  const title=filter==='full'?'All Drugs (incl. on hold)':filter==='active'?'All Active Medications':filter==='sos'?'SOS Medications':SL[filter]+' Medications';
+  const P=pdfNew(title,formatDate(new Date()));
+  pdfPatientStrip(P);
+  if(filter==='sos'){
+    pdfMedGroup(P,'SOS - give only when needed',PSESS.sos,set.active);
+  }else if(SESSIONS.includes(filter)){
+    pdfMedGroup(P,SE[filter]+'  '+SL[filter]+' medications',PSESS[filter],set.active);
+  }else if(filter==='active'){
+    pdfMedGroup(P,'Active medications',PC.crim,set.active);
+  }else{
+    SESSIONS.forEach(s=>pdfMedGroup(P,SL[s]+' medications',PSESS[s],set.active.filter(m=>(m.sessions||[]).includes(s))));
+    pdfMedGroup(P,'SOS - as needed',PSESS.sos,set.active.filter(m=>m.sos));
+    const noTime=set.active.filter(m=>!(m.sessions||[]).length&&!m.sos);
+    pdfMedGroup(P,'No dose time set',PC.mute,noTime);
+    pdfMedGroup(P,'On hold - not being given',PC.hold,set.held);
+  }
+  pdfDoctorSig(P,"Doctor's signature");
+  pdfEnd(P,`MediLog_Meds_${filter}_${(getProfile().name||'patient').replace(/[^\w]+/g,'_')}.pdf`);
+  showToast('✓ Medications PDF ready');
+}
+function medLineWA(m,i){
+  const ab=abxInfo(m);
+  let s=`${i}. *${medTitle(m)}*${m.generic?' ('+m.generic+')':''}${m.dose?' — '+m.dose:''}${m.schedule?' · '+m.schedule:''}${m.sos?' · SOS':''}`;
+  if(m.isAbx)s+=`\n    💉 Antibiotic${ab?' · '+ab.label:''}`;
+  if(m.onHold)s+=' ⏸ ON HOLD';
+  return s+'\n';
+}
+function sendMedsWA(filter){
+  const num=getWANumber().replace(/\D/g,'');if(!num){showToast('⚠ Set WhatsApp number in Settings');return;}
+  const set=medsForExport(filter);
+  if(!set.active.length&&!set.held.length){showToast('⚠ No medications to send');return;}
+  const p=getProfile();
+  let msg=`💊 *MediLog — ${filter==='full'?'All Drugs (incl. on hold)':filter==='active'?'All Active Medications':filter==='sos'?'SOS Medications':SL[filter]+' Medications'}*\n`;
+  if(p.name)msg+=`👤 ${p.name}\n`;msg+=`📅 ${formatDate(new Date())}\n\n`;
+  if(SESSIONS.includes(filter)||filter==='active'||filter==='sos'){
+    set.active.forEach((m,i)=>{msg+=medLineWA(m,i+1);});
+  }else{
+    SESSIONS.forEach(s=>{
+      const sm=set.active.filter(m=>(m.sessions||[]).includes(s));if(!sm.length)return;
+      msg+=`${SE[s]} *${SL[s]}*\n`;sm.forEach((m,i)=>{msg+=medLineWA(m,i+1);});msg+='\n';
+    });
+    const sl=set.active.filter(m=>m.sos);if(sl.length){msg+='🆘 *SOS / as needed*\n';sl.forEach((m,i)=>{msg+=medLineWA(m,i+1);});msg+='\n';}
+    if(set.held.length){msg+='⏸ *On hold*\n';set.held.forEach((m,i)=>{msg+=medLineWA(m,i+1);});msg+='\n';}
+  }
+  msg+=`\n📲 _MediLog_`;
+  window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`,'_blank');
+}
+
+// ================================================================
+//  VITALS PDFs
+// ================================================================
+function fileSafe(s){return String(s||'patient').replace(/[^\w]+/g,'_');}
+function exportSessionPDF(session){
+  const p=getProfile();const date=dateStr(currentDate);const data=getVitals(date);
+  const P=pdfNew(SL[session]+' Session Report',formatDate(currentDate));
+  pdfPatientStrip(P);pdfSessBlock(P,session,data);pdfVitalsRef(P);
+  pdfEnd(P,`MediLog_${session}_${fileSafe(p.name)}_${date}.pdf`);showToast('✓ '+SL[session]+' PDF ready');
+}
+function exportPDF(){
+  const p=getProfile();const date=dateStr(currentDate);const data=getVitals(date);
+  const P=pdfNew('Full Day Report',formatDate(currentDate));
+  pdfPatientStrip(P);
+  SESSIONS.forEach(s=>pdfSessBlock(P,s,data));
+  pdfVitalsRef(P);
+  const active=medsActive().slice().sort(byBrand);
+  if(active.length){
+    P.y+=2;
+    SESSIONS.forEach(s=>pdfMedGroup(P,SL[s]+' medications',PSESS[s],active.filter(m=>(m.sessions||[]).includes(s))));
+    pdfMedGroup(P,'SOS - as needed',PSESS.sos,active.filter(m=>m.sos));
+  }
+  pdfEnd(P,`MediLog_FullDay_${fileSafe(p.name)}_${date}.pdf`);showToast('✓ Full day PDF ready');
+}
+
+function export7DayPDF(){
+  const p=getProfile();
+  const P=pdfNew('7-Day Summary','Patient: '+(p.name||'-')+'  ·  '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),{landscape:true});
+  const d=P.doc,M=P.M,W=P.W;
+  const days=[];for(let i=6;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);days.push(dateStr(x));}
+  const params=[{label:'BP systolic',key:'sbp'},{label:'BP diastolic',key:'dbp'},{label:'Blood sugar',key:'bs'},{label:'Heart rate',key:'hr'},{label:'SpO2',key:'spo2'},{label:'Temperature',key:'temp'}];
+  const cw=W-2*M,c0=34,c1=26,cd=(cw-c0-c1)/7,rh=6.3;
+  let x=M;
+  pF(P,'bold',6.6,PC.gold);
+  ['PARAMETER','SESSION',...days.map(s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).toUpperCase())].forEach((h,i)=>{
+    pTxt(P,h,i<2?x+1.5:x+cd/2,P.y,i<2?{charSpace:.5}:{align:'center'});x+=i===0?c0:i===1?c1:cd;
+  });
+  d.setDrawColor(...PC.crim);d.setLineWidth(.5);d.line(M,P.y+2,W-M,P.y+2);P.y+=7;
+  params.forEach((pm,pi)=>{
+    const top=P.y-4.3;
+    SESSIONS.forEach((s,si)=>{
+      const y0=P.y-4.3;
+      if((pi*3+si)%2===0){d.setFillColor(...PC.cream);d.rect(M,y0,cw,rh,'F');}
+      let cx=M;
+      if(si===0){pF(P,'bold',8,PC.ink);pTxt(P,pm.label,cx+1.5,P.y);}
+      cx+=c0;
+      d.setFillColor(...PSESS[s]);d.circle(cx+3,P.y-1.2,1.1,'F');
+      pF(P,'normal',7.4,PC.mute);pTxt(P,SL[s],cx+6,P.y);cx+=c1;
+      days.forEach(ds=>{
+        const v=getVitals(ds)[s]?.[pm.key];const st=v?vs(pm.key,v):null;
+        pF(P,v?'bold':'normal',8.2,st?pdfStatusCol(st):PC.faint);pTxt(P,v?String(v):'-',cx+cd/2,P.y,{align:'center'});cx+=cd;
+      });
+      P.y+=rh;
+    });
+    d.setDrawColor(...PC.line);d.setLineWidth(.25);d.line(M,P.y-4.3,W-M,P.y-4.3);
+    P.y+=1.2;
+  });
+  P.y+=2;pF(P,'normal',6.8,PC.mute);
+  pTxt(P,'Green = within range   Red = above range   Blue = below range   -  = not recorded',M,P.y);
+  pdfEnd(P,`MediLog_7Day_${fileSafe(p.name)}.pdf`);showToast('✓ 7-day PDF ready');
+}
+
+function exportTrendsPDF(){
+  const p=getProfile();
+  const P=pdfNew('7-Day Vital Trend Report','Generated '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}));
+  pdfPatientStrip(P);
+  const d=P.doc,M=P.M,W=P.W,cw=W-2*M;
+  const days=[];for(let i=6;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);days.push(dateStr(x));}
+  const dl=days.map(s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}));
+  const params=[
+    {label:'Blood pressure - systolic',key:'sbp',lo:90,hi:130,unit:'mmHg',color:[200,30,50]},
+    {label:'Blood pressure - diastolic',key:'dbp',lo:60,hi:80,unit:'mmHg',color:[139,0,0]},
+    {label:'Blood sugar',key:'bs',lo:3.9,hi:10.0,unit:'mmol/L',color:[176,141,48]},
+    {label:'Heart rate',key:'hr',lo:60,hi:100,unit:'bpm',color:[226,112,36]},
+    {label:'SpO2 oximetry',key:'spo2',lo:95,hi:100,unit:'%',color:[37,99,235]},
+    {label:'Temperature',key:'temp',lo:97,hi:99,unit:'deg F',color:[109,70,200]},
+  ];
+  params.forEach(pm=>{
+    pdfEnsure(P,64);
+    pdfSection(P,pm.label,pm.color,`Range ${pm.lo}-${pm.hi} ${pm.unit}`);
+    const c0=26,cd=(cw-c0)/7;let x=M;
+    pF(P,'bold',6,PC.gold);pTxt(P,'SESSION',x+1,P.y,{charSpace:.5});x+=c0;
+    dl.forEach(h=>{pTxt(P,h.toUpperCase(),x+cd/2,P.y,{align:'center'});x+=cd;});
+    d.setDrawColor(...PC.line);d.setLineWidth(.3);d.line(M,P.y+2,W-M,P.y+2);P.y+=6.2;
+    SESSIONS.forEach((s,si)=>{
+      if(si%2===0){d.setFillColor(...PC.cream);d.rect(M,P.y-4,cw,5.6,'F');}
+      let cx=M;d.setFillColor(...PSESS[s]);d.circle(cx+2.2,P.y-1.2,1,'F');pF(P,'normal',7.2,PC.mute);pTxt(P,SL[s],cx+5,P.y);cx+=c0;
+      days.forEach(ds=>{const v=getVitals(ds)[s]?.[pm.key];const st=v?vs(pm.key,v):null;pF(P,v?'bold':'normal',7.8,st?pdfStatusCol(st):PC.faint);pTxt(P,v?String(v):'-',cx+cd/2,P.y,{align:'center'});cx+=cd;});
+      P.y+=5.6;
+    });
+    P.y+=2;
+    const avg=days.map(ds=>{const v=getVitals(ds);const a=SESSIONS.map(s=>parseFloat(v[s]?.[pm.key])).filter(n=>!isNaN(n));return a.length?a.reduce((q,r)=>q+r)/a.length:null;});
+    const vals=avg.filter(v=>v!==null);
+    const ch=18;
+    d.setFillColor(...PC.white);d.setDrawColor(...PC.line);d.roundedRect(M,P.y,cw,ch,2,2,'FD');
+    if(vals.length){
+      const mn=Math.min(...vals,pm.lo)*.95,mx=Math.max(...vals,pm.hi)*1.05;
+      const yOf=v=>P.y+ch-3-((v-mn)/(mx-mn))*(ch-6);
+      d.setFillColor(226,244,230);d.rect(M+c0,yOf(pm.hi),cw-c0,yOf(pm.lo)-yOf(pm.hi),'F');
+      pF(P,'normal',5.6,PC.ok);pTxt(P,'normal range',M+2,yOf(pm.hi)+2.4);
+      const bw=cd*.42;
+      avg.forEach((v,i)=>{
+        if(v===null)return;
+        const bx=M+c0+i*cd+(cd-bw)/2,by=yOf(v),base=P.y+ch-3;
+        d.setFillColor(...pdfStatusCol(vs(pm.key,v)));d.roundedRect(bx,by,bw,Math.max(.8,base-by),.8,.8,'F');
+        pF(P,'bold',5.8,PC.ink);pTxt(P,String(Math.round(v*10)/10),bx+bw/2,by-1,{align:'center'});
+      });
+    }else{pF(P,'normal',7,PC.faint);pTxt(P,'No readings in the last 7 days',M+4,P.y+10);}
+    P.y+=ch+8;
+  });
+  pdfEnd(P,`MediLog_Trends_${fileSafe(p.name)}_${dateStr(new Date())}.pdf`);showToast('✓ Trends PDF ready');
+}
+
+// ================================================================
+//  GRAND PATIENT SUMMARY  — p1 patient + complaints, p2 meds/vitals/sign-off
+//  Drugs on hold are never included.
+// ================================================================
+function exportGrandPDF(){
+  const pp=getPP(),pf=getProfile();const p=Object.assign({},pf,pp);
+  const date=dateStr(currentDate);const vit=getVitals(date);
+  const P=pdfNew('Grand Patient Summary',formatDate(currentDate));
+  const d=P.doc,M=P.M,W=P.W,cw=W-2*M;
+
+  // ── PAGE 1 ──
+  pdfSection(P,'Patient identity',PC.crim);
+  const f=[['FULL NAME',p.name],['AGE',p.age?p.age+' years':''],['GENDER',p.gender],['WARD / BED',p.ward],['PRIMARY DIAGNOSIS',p.diagnosis],['ATTENDING PHYSICIAN',p.doctor],['HOSPITAL',p.hospital],['ADMISSION DATE',p.admission?fmtD(p.admission):''],['CONTACT / FAMILY',p.contact]];
+  const gw=(cw-8)/3,gh=21;
+  d.setFillColor(...PC.cream);d.setDrawColor(...PC.line);d.setLineWidth(.3);d.roundedRect(M,P.y-2,cw,gh*3+4,3,3,'FD');
+  f.forEach((c,i)=>{
+    const col=i%3,row=Math.floor(i/3),x=M+4+col*(gw+0),y=P.y+3+row*gh;
+    pF(P,'normal',5.8,PC.gold);pTxt(P,c[0],x,y,{charSpace:.7});
+    pF(P,'bold',9,c[1]?PC.ink:PC.faint);d.splitTextToSize(pt(c[1]||'-'),gw-6).slice(0,2).forEach((ln,k)=>pTxt(P,ln,x,y+5.4+k*4.2));
+    if(col>0){d.setDrawColor(...PC.line);d.setLineWidth(.2);d.line(x-2.5,y-3,x-2.5,y+11);}
+  });
+  P.y+=gh*3+9;
+  pdfSection(P,'Chief complaints & clinical notes',PC.gold);
+  if((p.complaints||'').trim()){
+    pF(P,'normal',10,PC.ink);
+    const lines=d.splitTextToSize(pt(p.complaints),cw-8);
+    d.setFillColor(...PC.gold);
+    let startY=P.y-3;
+    lines.forEach(l=>{if(P.y>P.H-24){d.setDrawColor(...PC.goldL);d.setLineWidth(.6);d.line(M+1.5,startY,M+1.5,P.y-3);pdfNewPage(P);startY=P.y-3;}pF(P,'normal',10,PC.ink);pTxt(P,l,M+6,P.y);P.y+=5.2;});
+    d.setDrawColor(...PC.goldL);d.setLineWidth(.6);d.line(M+1.5,startY,M+1.5,P.y-3);
+  }else{pF(P,'normal',9,PC.faint);pTxt(P,'No chief complaints recorded.',M+2,P.y);P.y+=6;}
+  P.y+=4;
+  pF(P,'normal',7,PC.mute);pTxt(P,'Continued: active medications · vital signs · carer verification',M,P.y);
+
+  // ── PAGE 2 ──
+  pdfNewPage(P);
+  const active=medsActive().slice().sort(byBrand);
+  pdfSection(P,'Active medications',PC.crim,active.length+' drug'+(active.length===1?'':'s'));
+  if(active.length)pdfMedRows(P,active);else{pF(P,'normal',8.5,PC.faint);pTxt(P,'No active medications.',M+2,P.y);P.y+=8;}
+  P.y+=2;
+
+  pdfSection(P,'Vital signs',PC.gold,formatDate(currentDate));
+  const rows=[['Blood pressure','sbp',x=>x.sbp&&x.dbp?x.sbp+'/'+x.dbp+' mmHg':'-','90-130 / 60-80'],['Blood sugar','bs',x=>x.bs?x.bs+' mmol/L':'-','3.9-10.0 mmol/L'],['Heart rate','hr',x=>x.hr?x.hr+' bpm':'-','60-100 bpm'],['SpO2','spo2',x=>x.spo2?x.spo2+' %':'-','95-100 %'],['Temperature','temp',x=>x.temp?x.temp+' deg F':'-','97-99 deg F']];
+  const vc=[40,38,38,38,cw-154];let x=M;
+  pF(P,'bold',6.2,PC.gold);['PARAMETER','MORNING','AFTERNOON','EVENING','REFERENCE'].forEach((h,i)=>{pTxt(P,h,x+2,P.y,{charSpace:.5});x+=vc[i];});
+  d.setDrawColor(...PC.crim);d.setLineWidth(.5);d.line(M,P.y+2,W-M,P.y+2);P.y+=6.4;
+  rows.forEach((r,ri)=>{
+    pdfEnsure(P,8);
+    if(ri%2===0){d.setFillColor(...PC.cream);d.rect(M,P.y-4.3,cw,6.6,'F');}
+    let cx=M;pF(P,'bold',8.2,PC.ink);pTxt(P,r[0],cx+2,P.y);cx+=vc[0];
+    SESSIONS.forEach((s,i)=>{const sd=vit[s]||{};const st=vs(r[1],sd[r[1]]);pF(P,sd[r[1]]?'bold':'normal',8.2,st?pdfStatusCol(st):PC.faint);pTxt(P,r[2](sd),cx+2,P.y);cx+=vc[i+1];});
+    pF(P,'normal',7.2,PC.mute);pTxt(P,r[3],cx+2,P.y);P.y+=6.6;
+  });
+  P.y+=1;
+  const careLine=SESSIONS.map(s=>{const sd=vit[s]||{};const c=CARE.filter(k=>sd[k.id]).map(k=>k.label);return c.length?SL[s]+': '+c.join(', '):null;}).filter(Boolean);
+  if(careLine.length){pF(P,'bold',6.2,PC.gold);pTxt(P,'CARE PERFORMED',M+2,P.y,{charSpace:.6});P.y+=4.2;careLine.forEach(l=>pdfWrap(P,l,M+2,cw-4,7.8,'normal',PC.ink,4));}
+  const rem=SESSIONS.map(s=>{const r=(vit[s]||{}).remarks;return r?SL[s]+': '+r:null;}).filter(Boolean);
+  if(rem.length){P.y+=1.5;pF(P,'bold',6.2,PC.gold);pTxt(P,'REMARKS',M+2,P.y,{charSpace:.6});P.y+=4.2;rem.forEach(l=>pdfWrap(P,l,M+2,cw-4,7.8,'normal',PC.ink,4));}
+  P.y+=5;
+
+  // sign-off (editable signatories + digital signature)
+  pdfSignoff(P);
+  pdfEnd(P,`MediLog_GrandSummary_${fileSafe(p.name)}_${date}.pdf`);showToast('✓ Grand Summary PDF ready');
+}
+
+// ================================================================
+//  BACKUP / RESTORE
+// ================================================================
+function backupData(){
+  const b={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('ml_'))b[k]=localStorage.getItem(k);}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(b,null,2)],{type:'application/json'}));
+  a.download=`MediLog_backup_${dateStr(new Date())}.json`;a.click();showToast('✓ Backup downloaded');
+}
+function restoreData(e){
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);Object.entries(d).forEach(([k,v])=>localStorage.setItem(k,v));init();showToast('✓ Data restored');}catch{showToast('⚠ Invalid file');}};r.readAsText(file);
+}
+function clearAll(){if(!confirm('Delete ALL local data?'))return;for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k.startsWith('ml_'))localStorage.removeItem(k);}init();showToast('Data cleared');}
+
+// ================================================================
+//  FIREBASE DIAGNOSTICS — visible, step-by-step, no guessing
+// ================================================================
+function diagLog(msg){
+  const box=document.getElementById('fbDiagBox');
+  if(!box) return;
+  box.style.display='block';
+  const time=new Date().toLocaleTimeString('en-GB');
+  box.textContent += `[${time}] ${msg}\n`;
+  box.scrollTop=box.scrollHeight;
+}
+
+async function runFBDiagnostics(){
+  const box=document.getElementById('fbDiagBox');
+  box.style.display='block';
+  box.textContent='';
+  diagLog('Starting diagnostics...');
+
+  // STEP 1 — is the Firebase SDK script loaded at all?
+  if(typeof firebase==='undefined'){
+    diagLog('❌ STEP 1 FAILED: window.firebase is undefined.');
+    diagLog('   This means the SDK <script> tags never executed.');
+    diagLog('   Most common cause: gstatic.com is blocked by an ad-blocker,');
+    diagLog('   browser shield, corporate/ISP firewall, or DNS filter.');
+    diagLog('   TRY: open this exact URL directly in the browser:');
+    diagLog('   https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js');
+    diagLog('   If that URL itself fails to load or shows blank, gstatic.com is blocked on this network/device.');
+    return;
+  }
+  diagLog('✓ STEP 1 OK: Firebase SDK script loaded (window.firebase exists).');
+
+  // STEP 2 — can we get/initialize the app without disrupting an active connection?
+  let app;
+  try{
+    try{
+      app=firebase.app(); // reuse existing live connection if present
+      diagLog('✓ STEP 2 OK: reusing existing Firebase app instance.');
+    }catch(e){
+      app=firebase.initializeApp(FB_DEFAULT);
+      diagLog('✓ STEP 2 OK: firebase.initializeApp() succeeded.');
+    }
+  }catch(e){
+    diagLog('❌ STEP 2 FAILED: initializeApp threw an error:');
+    diagLog('   '+e.message);
+    return;
+  }
+
+  // STEP 3 — can we get a database reference?
+  let db;
+  try{
+    db=firebase.database();
+    diagLog('✓ STEP 3 OK: firebase.database() returned a reference.');
+  }catch(e){
+    diagLog('❌ STEP 3 FAILED: firebase.database() threw:');
+    diagLog('   '+e.message);
+    diagLog('   Check the Database URL is exactly correct in Firebase Console.');
+    return;
+  }
+
+  // STEP 4 — actually reach the server (the real network test)
+  diagLog('⏳ STEP 4: Attempting to read from the database server...');
+  diagLog('   URL: '+FB_DEFAULT.databaseURL);
+
+  const timeoutMs=8000;
+  const result=await Promise.race([
+    db.ref('.info/connected').once('value').then(snap=>({ok:true,val:snap.val()})).catch(e=>({ok:false,err:e})),
+    new Promise(res=>setTimeout(()=>res({ok:false,timeout:true}),timeoutMs))
+  ]);
+
+  if(result.timeout){
+    diagLog('❌ STEP 4 FAILED: No response from Firebase server after 8 seconds.');
+    diagLog('   This means the request to firebasedatabase.app never came back.');
+    diagLog('   Likely causes (in order of probability):');
+    diagLog('   1. This network/browser is blocking *.firebasedatabase.app');
+    diagLog('   2. A VPN, proxy, or "Private DNS" setting is filtering Google services');
+    diagLog('   3. Brave Shields set to "Aggressive" — try setting Shields to "Standard" for this site');
+    return;
+  }
+  if(!result.ok){
+    diagLog('❌ STEP 4 FAILED: Firebase returned an error:');
+    diagLog('   '+(result.err?.message||JSON.stringify(result.err)));
+    diagLog('   If this says "permission_denied", your Database Rules are blocking access.');
+    diagLog('   Fix: Firebase Console → Realtime Database → Rules → set read/write to true.');
+    return;
+  }
+
+  diagLog('✓ STEP 4 OK: Server responded. Raw .info/connected value: '+result.val);
+  diagLog('');
+  diagLog('Now testing an actual READ of your data...');
+
+  try{
+    const snap=await db.ref('medilog').once('value');
+    const val=snap.val();
+    diagLog('✓ Data read succeeded.');
+    diagLog('   Keys present under /medilog: '+(val?Object.keys(val).join(', '):'(none yet — empty database)'));
+  }catch(e){
+    diagLog('❌ Data read FAILED: '+e.message);
+    if(e.message.includes('permission')){
+      diagLog('   This is a RULES problem. Go to Firebase Console → Realtime Database → Rules tab.');
+      diagLog('   It must say: { "rules": { ".read": true, ".write": true } }');
+      diagLog('   If your 30-day test mode expired, rules silently reverted to deny-all.');
+    }
+    return;
+  }
+
+  diagLog('');
+  diagLog('✅ ALL CHECKS PASSED. Firebase is fully reachable from this device right now.');
+  diagLog('If the sync dot still shows red after this, refresh the page once.');
+}
+
+function init(){
+  document.getElementById('dateInput').value=dateStr(new Date());
+  try{ purgeLegacyMedsLocal(); localStorage.removeItem('ml_labs'); localStorage.removeItem('ml_labs__wrap'); }catch(e){ console.warn('legacy cleanup', e.message); }
+  loadPP();
+  loadDateData();
+  renderMeds();
+  try{ initSigPad(); renderPanelButtons(); }catch(e){ console.warn('lab/sig init', e.message); }
+  try{ initBookmarklet(); }catch(e){ console.warn('bookmarklet', e.message); }
+  try{ renderPatientHero(); }catch(e){ console.warn('renderPatientHero skipped:', e.message); }
+  initFirebase(); // self-retries every 500ms until the SDK is ready
+  try{ handleHashImport(); }catch(e){ console.warn('hash import', e.message); }
+}
+
+init();
+</script>
+</body></html>
